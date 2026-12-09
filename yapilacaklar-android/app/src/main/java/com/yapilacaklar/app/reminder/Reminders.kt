@@ -7,37 +7,38 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.yapilacaklar.app.MainActivity
 import com.yapilacaklar.app.R
-import com.yapilacaklar.app.data.AppDatabase
+import com.yapilacaklar.app.data.Prefs
 import com.yapilacaklar.app.data.Task
+import com.yapilacaklar.app.sync.SyncWorker
 
 /** Yapılacak işler için telefonda bildirim (hatırlatma) kurar. */
 object ReminderScheduler {
     const val CHANNEL_ID = "hatirlatmalar"
-    const val EXTRA_TASK_ID = "task_id"
+    const val CHANNEL_NEW = "yeni_isler"
+    private const val EXTRA_TITLE = "title"
+    private const val EXTRA_NOTE = "note"
+    private const val EXTRA_ID = "task_id"
 
-    fun createChannel(context: Context) {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Hatırlatmalar",
-            NotificationManager.IMPORTANCE_HIGH,
-        ).apply { description = "Yapılacak işlerin zamanı geldiğinde bildirim gösterir" }
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-    }
-
-    private fun pendingIntent(context: Context, taskId: Long, flags: Int): PendingIntent? {
-        val intent = Intent(context, ReminderReceiver::class.java).putExtra(EXTRA_TASK_ID, taskId)
-        return PendingIntent.getBroadcast(
-            context,
-            taskId.toInt(),
-            intent,
-            flags or PendingIntent.FLAG_IMMUTABLE,
+    fun createChannels(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, "Hatırlatmalar", NotificationManager.IMPORTANCE_HIGH)
+                .apply { description = "Yapılacak işlerin zamanı geldiğinde bildirim gösterir" }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_NEW, "Yeni işler", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Size yeni bir iş verildiğinde bildirim gösterir" }
         )
     }
+
+    private fun intent(context: Context, taskId: String) =
+        Intent(context, ReminderReceiver::class.java).setData(Uri.parse("yapilacaklar://task/$taskId"))
 
     /** Görev için hatırlatmayı kurar ya da (gerekmiyorsa) iptal eder. */
     fun schedule(context: Context, task: Task) {
@@ -46,8 +47,16 @@ object ReminderScheduler {
             cancel(context, task.id)
             return
         }
+        val pi = PendingIntent.getBroadcast(
+            context,
+            task.id.hashCode(),
+            intent(context, task.id)
+                .putExtra(EXTRA_ID, task.id)
+                .putExtra(EXTRA_TITLE, task.title)
+                .putExtra(EXTRA_NOTE, task.note),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         val alarmManager = context.getSystemService(AlarmManager::class.java)
-        val pi = pendingIntent(context, task.id, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
         val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
         if (canExact) {
             alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due, pi)
@@ -56,46 +65,65 @@ object ReminderScheduler {
         }
     }
 
-    fun cancel(context: Context, taskId: Long) {
-        val pi = pendingIntent(context, taskId, PendingIntent.FLAG_NO_CREATE) ?: return
+    fun cancel(context: Context, taskId: String) {
+        val pi = PendingIntent.getBroadcast(
+            context,
+            taskId.hashCode(),
+            intent(context, taskId),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        ) ?: return
         context.getSystemService(AlarmManager::class.java).cancel(pi)
         pi.cancel()
     }
 
-    fun rescheduleAll(context: Context) {
-        AppDatabase.get(context).tasks().forEach { schedule(context, it) }
+    fun rescheduleFromCache(context: Context) {
+        val prefs = Prefs(context)
+        val me = prefs.memberId ?: return
+        prefs.cachedTasks.filter { it.isFor(me) }.forEach { schedule(context, it) }
     }
-}
 
-class ReminderReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        val taskId = intent.getLongExtra(ReminderScheduler.EXTRA_TASK_ID, -1L)
-        if (taskId < 0) return
-        val task = AppDatabase.get(context).task(taskId) ?: return
-        if (task.done) return
-
-        ReminderScheduler.createChannel(context)
+    fun notify(context: Context, channel: String, notificationId: Int, title: String, text: String) {
+        createChannels(context)
         val openApp = PendingIntent.getActivity(
             context,
-            taskId.toInt(),
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            0,
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification = NotificationCompat.Builder(context, ReminderScheduler.CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(task.title)
-            .setContentText(task.note.ifBlank { "Yapılacak işin zamanı geldi!" })
-            .setStyle(NotificationCompat.BigTextStyle().bigText(task.note.ifBlank { "Yapılacak işin zamanı geldi!" }))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(
+                if (channel == CHANNEL_ID) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT
+            )
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setContentIntent(openApp)
             .build()
         try {
-            NotificationManagerCompat.from(context).notify(taskId.toInt(), notification)
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
         } catch (e: SecurityException) {
             // Bildirim izni verilmemiş.
         }
+    }
+
+    internal fun onAlarm(context: Context, intent: Intent) {
+        val id = intent.getStringExtra(EXTRA_ID) ?: return
+        val title = intent.getStringExtra(EXTRA_TITLE) ?: return
+        val note = intent.getStringExtra(EXTRA_NOTE).orEmpty()
+        // Bu arada iş tamamlandıysa ya da silindiyse bildirim gösterme.
+        val cached = Prefs(context).cachedTasks.firstOrNull { it.id == id }
+        if (cached == null || cached.done) return
+        notify(context, CHANNEL_ID, id.hashCode(), title, note.ifBlank { "Yapılacak işin zamanı geldi!" })
+    }
+}
+
+class ReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        ReminderScheduler.onAlarm(context, intent)
     }
 }
 
@@ -103,7 +131,8 @@ class ReminderReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
-            ReminderScheduler.rescheduleAll(context)
+            ReminderScheduler.rescheduleFromCache(context)
+            SyncWorker.schedule(context)
         }
     }
 }

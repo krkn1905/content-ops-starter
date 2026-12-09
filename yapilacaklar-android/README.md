@@ -1,16 +1,26 @@
 # Yapılacaklar – Android uygulaması
 
-Unutulan işleri hatırlatan, tamamen telefonda (yerel) çalışan bir yapılacaklar ve alışveriş listesi uygulaması.
-İnternet, hesap ya da sunucu gerekmez; tüm veriler telefondaki yerel veritabanında tutulur.
+Unutulan işleri hatırlatan, eşinizle **ortak** kullanılan bir yapılacaklar ve alışveriş listesi uygulaması.
+Listeler Firebase Firestore üzerinden eşitlenir: birinizin eklediğini diğeri birkaç saniye içinde görür.
+İnternet yokken de çalışır, bağlantı gelince eşitlenir.
 
 ## Özellikler
+
+**Ortak kullanım**
+- İlk açılışta adınızı yazıp "Yeni ortak liste oluştur" deyin. Ayarlar sekmesinde 10 karakterlik bir liste kodu görünür.
+- Eşiniz uygulamayı kurup kendi adını ve bu kodu girerek "Listeye katıl" der.
+- Her işe **kim yapacak** seçilir (siz, eşiniz ya da herkes).
+- **Takvime ekle** işaretli bir iş, **yapacak kişinin** telefonunda o kişinin takvimine otomatik eklenir
+  (değişince güncellenir, iş silinince takvimden de kalkar). "Herkes" seçilirse iki telefona da eklenir.
+- Hatırlatma bildirimi yalnızca işi yapacak kişiye gelir.
+- Eşiniz size yeni bir iş verdiğinde "Yeni iş" bildirimi gelir.
+- Uygulama kapalıyken de yaklaşık 15 dakikada bir liste kontrol edilir.
 
 **Yapılacaklar sekmesi**
 - İş ekleme, düzenleme, tamamlandı olarak işaretleme, silme
 - Her işe tarih ve saat ekleme
 - Zamanı gelince telefonda **bildirimle hatırlatma** (telefon yeniden başlasa da kurulu kalır)
-- **Telefon takvimine ekleme**: iş eklerken "Telefon takvimine de ekle" seçeneği ya da listedeki takvim simgesi.
-  Telefonun takvim uygulaması bilgiler dolu olarak açılır, kaydet demeniz yeterli.
+- "Sadece benim işlerim" filtresi
 - Kategoriye göre filtreleme, geciken işler kırmızı gösterilir
 - Tamamlananları gizleme / toplu silme
 
@@ -23,6 +33,17 @@ Unutulan işleri hatırlatan, tamamen telefonda (yerel) çalışan bir yapılaca
 - Kategori ekleme, adını/rengini değiştirme, silme
   (silinen kategorideki işler silinmez, "kategorisiz" kalır)
 - Hazır kategoriler: Genel, İş, Ev, Sağlık, Ödemeler
+
+## Firebase kurulumu (bir kez)
+
+1. https://console.firebase.google.com adresinde yeni bir proje oluşturun (Google Analytics gerekmez).
+2. Projeye **Android uygulaması** ekleyin, paket adı: `com.yapilacaklar.app`.
+   İndirilen `google-services.json` dosyasını `yapilacaklar-android/app/` klasörüne koyun (depoya eklenmez).
+3. **Authentication → Sign-in method → Anonymous (Anonim)** girişini etkinleştirin.
+4. **Firestore Database** oluşturun (konum: ör. `eur3` / Avrupa), **Kurallar** sekmesine
+   [`firestore.rules`](firestore.rules) dosyasının içeriğini yapıştırıp yayınlayın.
+
+GitHub Actions ile derlemek için `google-services.json` içeriğini `GOOGLE_SERVICES_JSON` adlı gizli değişkene ekleyin.
 
 ## APK'yı indirme
 

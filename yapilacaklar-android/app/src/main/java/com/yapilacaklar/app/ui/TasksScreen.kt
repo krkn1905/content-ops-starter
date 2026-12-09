@@ -2,8 +2,11 @@
 
 package com.yapilacaklar.app.ui
 
+import android.Manifest
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +35,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -68,17 +72,19 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.yapilacaklar.app.data.Category
+import com.yapilacaklar.app.data.Member
+import com.yapilacaklar.app.sync.CalendarSync
 import com.yapilacaklar.app.data.Task
 import java.util.Calendar
 
-/** Kategori filtresi: null = tümü, -1 = kategorisiz, diğerleri kategori id. */
-private const val NO_CATEGORY = -1L
+/** Kategori filtresi: null = tümü, NO_CATEGORY = kategorisiz, diğerleri kategori id. */
+private const val NO_CATEGORY = "__kategorisiz__"
 
 @Composable
 fun TasksScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    var filter by rememberSaveable { mutableStateOf<Long?>(null) }
+    var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var showDone by rememberSaveable { mutableStateOf(true) }
+    var onlyMine by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Task?>(null) }
     var creating by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -87,7 +93,7 @@ fun TasksScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
     if (filter != null && filter != NO_CATEGORY && vm.categories.none { it.id == filter }) filter = null
 
     val visible = vm.tasks.filter { task ->
-        (showDone || !task.done) && when (filter) {
+        (showDone || !task.done) && (!onlyMine || task.isFor(vm.memberId)) && when (filter) {
             null -> true
             NO_CATEGORY -> task.categoryId == null
             else -> task.categoryId == filter
@@ -121,6 +127,10 @@ fun TasksScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
                         DropdownMenuItem(
                             text = { Text(if (showDone) "Tamamlananları gizle" else "Tamamlananları göster") },
                             onClick = { showDone = !showDone; menuOpen = false },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(if (onlyMine) "Tüm işleri göster" else "Sadece benim işlerim") },
+                            onClick = { onlyMine = !onlyMine; menuOpen = false },
                         )
                         DropdownMenuItem(
                             text = { Text("Tamamlananları sil") },
@@ -178,9 +188,10 @@ fun TasksScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
                         TaskCard(
                             task = task,
                             category = vm.categoryOf(task),
+                            assigneeName = vm.memberName(task.assignee),
+                            mine = task.assignee == vm.memberId,
                             onToggle = { vm.toggleDone(task) },
                             onClick = { editing = task },
-                            onCalendar = { addToPhoneCalendar(context, task) },
                             onDelete = { toDelete = task },
                         )
                     }
@@ -193,11 +204,12 @@ fun TasksScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
         TaskDialog(
             initial = editing,
             categories = vm.categories,
+            members = vm.members,
+            myId = vm.memberId,
             defaultCategoryId = filter?.takeIf { it != NO_CATEGORY },
             onDismiss = { creating = false; editing = null },
-            onSave = { task, addToCalendar ->
-                val saved = vm.saveTask(task)
-                if (addToCalendar) addToPhoneCalendar(context, saved)
+            onSave = { task ->
+                vm.saveTask(task)
                 creating = false
                 editing = null
             },
@@ -231,9 +243,10 @@ fun ColorDot(color: Long, size: Int = 12) {
 private fun TaskCard(
     task: Task,
     category: Category?,
+    assigneeName: String,
+    mine: Boolean,
     onToggle: () -> Unit,
     onClick: () -> Unit,
-    onCalendar: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val overdue = !task.done && task.dueAt != null && task.dueAt < System.currentTimeMillis()
@@ -268,6 +281,21 @@ private fun TaskCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(top = 4.dp),
                 ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(
+                                if (mine) MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.secondaryContainer
+                            )
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    ) {
+                        Icon(Icons.Filled.Person, contentDescription = "Yapacak kişi", modifier = Modifier.size(12.dp))
+                        Spacer(Modifier.width(2.dp))
+                        Text(assigneeName, style = MaterialTheme.typography.labelSmall)
+                    }
+                    Spacer(Modifier.width(6.dp))
                     if (category != null) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -282,7 +310,21 @@ private fun TaskCard(
                         }
                         Spacer(Modifier.width(8.dp))
                     }
-                    if (task.dueAt != null) {
+                }
+                if (task.dueAt != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 2.dp),
+                    ) {
+                        if (task.addToCalendar) {
+                            Icon(
+                                Icons.Filled.DateRange,
+                                contentDescription = "Takvime eklendi",
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.secondary,
+                            )
+                            Spacer(Modifier.width(2.dp))
+                        }
                         if (task.remind && !task.done) {
                             Icon(
                                 Icons.Filled.Notifications,
@@ -300,9 +342,6 @@ private fun TaskCard(
                     }
                 }
             }
-            IconButton(onClick = onCalendar) {
-                Icon(Icons.Filled.DateRange, contentDescription = "Telefon takvimine ekle")
-            }
             IconButton(onClick = onDelete) {
                 Icon(Icons.Filled.Delete, contentDescription = "Sil")
             }
@@ -314,17 +353,23 @@ private fun TaskCard(
 private fun TaskDialog(
     initial: Task?,
     categories: List<Category>,
-    defaultCategoryId: Long?,
+    members: List<Member>,
+    myId: String,
+    defaultCategoryId: String?,
     onDismiss: () -> Unit,
-    onSave: (Task, Boolean) -> Unit,
+    onSave: (Task) -> Unit,
 ) {
     val context = LocalContext.current
+    val calendarPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { }
     var title by rememberSaveable { mutableStateOf(initial?.title ?: "") }
     var note by rememberSaveable { mutableStateOf(initial?.note ?: "") }
     var dueAt by rememberSaveable { mutableStateOf(initial?.dueAt) }
     var categoryId by rememberSaveable { mutableStateOf(initial?.categoryId ?: defaultCategoryId) }
     var remind by rememberSaveable { mutableStateOf(initial?.remind ?: true) }
-    var addToCalendar by rememberSaveable { mutableStateOf(false) }
+    var addToCalendar by rememberSaveable { mutableStateOf(initial?.addToCalendar ?: false) }
+    var assignee by rememberSaveable { mutableStateOf(initial?.assignee ?: myId) }
 
     fun pickDateTime() {
         val cal = Calendar.getInstance()
@@ -384,9 +429,31 @@ private fun TaskDialog(
                     }
                 }
 
+                Spacer(Modifier.size(12.dp))
+                Text("Kim yapacak?", style = MaterialTheme.typography.labelLarge)
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(vertical = 4.dp),
+                ) {
+                    items(members, key = { it.id }) { m ->
+                        FilterChip(
+                            selected = assignee == m.id,
+                            onClick = { assignee = m.id },
+                            label = { Text(if (m.id == myId) "${m.name} (ben)" else m.name) },
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = assignee.isEmpty(),
+                            onClick = { assignee = "" },
+                            label = { Text("Herkes") },
+                        )
+                    }
+                }
+
                 if (dueAt != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Bildirimle hatırlat", modifier = Modifier.weight(1f))
+                        Text("Yapacak kişiye bildirimle hatırlat", modifier = Modifier.weight(1f))
                         Switch(checked = remind, onCheckedChange = { remind = it })
                     }
                     Row(
@@ -394,7 +461,13 @@ private fun TaskDialog(
                         modifier = Modifier.clickable { addToCalendar = !addToCalendar },
                     ) {
                         Checkbox(checked = addToCalendar, onCheckedChange = { addToCalendar = it })
-                        Text("Telefon takvimine de ekle")
+                        Text(
+                            when {
+                                assignee.isEmpty() -> "Herkesin telefon takvimine ekle"
+                                assignee == myId -> "Benim telefon takvimime ekle"
+                                else -> "Yapacak kişinin telefon takvimine ekle"
+                            }
+                        )
                     }
                 }
 
@@ -427,6 +500,12 @@ private fun TaskDialog(
                 enabled = title.isNotBlank(),
                 onClick = {
                     val base = initial ?: Task(title = "")
+                    val calendar = addToCalendar && dueAt != null
+                    if (calendar && (assignee.isEmpty() || assignee == myId) && !CalendarSync.hasPermission(context)) {
+                        calendarPermission.launch(
+                            arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+                        )
+                    }
                     onSave(
                         base.copy(
                             title = title.trim(),
@@ -434,8 +513,9 @@ private fun TaskDialog(
                             dueAt = dueAt,
                             categoryId = categoryId,
                             remind = remind,
-                        ),
-                        addToCalendar && dueAt != null,
+                            assignee = assignee,
+                            addToCalendar = calendar,
+                        )
                     )
                 },
             ) { Text("Kaydet") }

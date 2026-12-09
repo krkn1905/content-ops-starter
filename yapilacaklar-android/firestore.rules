@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Aile kaydı: kodu bilen (uygulamada oturum açmış) kişi okuyabilir/oluşturabilir.
+    // Tüm aileleri listelemek yasaktır, böylece kodlar tahmin edilemez.
+    match /families/{code} {
+      allow get, create: if request.auth != null;
+      allow list, update, delete: if false;
+
+      match /{collection}/{docId} {
+        allow read, write: if request.auth != null
+          && collection in ['members', 'categories', 'tasks', 'shopping'];
+      }
+    }
+  }
+}

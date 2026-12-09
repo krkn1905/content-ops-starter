@@ -8,6 +8,9 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -45,6 +48,11 @@ private val AppColors = lightColorScheme(
 @Composable
 fun YapilacaklarApp(vm: AppViewModel = viewModel()) {
     MaterialTheme(colorScheme = AppColors) {
+        if (vm.familyCode == null) {
+            SetupScreen(vm)
+            return@MaterialTheme
+        }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.resync() }
         var tab by rememberSaveable { mutableIntStateOf(0) }
         Scaffold(
             bottomBar = {
@@ -64,8 +72,14 @@ fun YapilacaklarApp(vm: AppViewModel = viewModel()) {
                     NavigationBarItem(
                         selected = tab == 2,
                         onClick = { tab = 2 },
-                        icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                        icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
                         label = { Text("Kategoriler") },
+                    )
+                    NavigationBarItem(
+                        selected = tab == 3,
+                        onClick = { tab = 3 },
+                        icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                        label = { Text("Ayarlar") },
                     )
                 }
             },
@@ -74,7 +88,8 @@ fun YapilacaklarApp(vm: AppViewModel = viewModel()) {
             when (tab) {
                 0 -> TasksScreen(vm, modifier)
                 1 -> ShoppingScreen(vm, modifier)
-                else -> CategoriesScreen(vm, modifier)
+                2 -> CategoriesScreen(vm, modifier)
+                else -> SettingsScreen(vm, modifier)
             }
         }
         ExactAlarmPrompt()
