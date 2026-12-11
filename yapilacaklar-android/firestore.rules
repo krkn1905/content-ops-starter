@@ -9,7 +9,10 @@ service cloud.firestore {
 
       match /{collection}/{docId} {
         allow read, write: if request.auth != null
-          && collection in ['members', 'categories', 'tasks', 'shopping'];
+          && collection in ['members', 'categories', 'tasks', 'shopping',
+                            // İnşaat takibi
+                            'buildItems', 'buildQuotes', 'buildPurchases',
+                            'buildPayments', 'buildInstallments', 'buildSettings'];
       }
     }
   }

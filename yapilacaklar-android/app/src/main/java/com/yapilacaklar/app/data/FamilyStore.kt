@@ -15,6 +15,8 @@ import java.security.SecureRandom
  * families/{kod}/categories/{id}
  * families/{kod}/tasks/{id}
  * families/{kod}/shopping/{id}
+ * families/{kod}/buildItems/{id}   – inşaat kalemleri
+ * families/{kod}/buildQuotes/{id}  – kalemlere verilen fiyat teklifleri
  *
  * Firestore telefonda bir kopya tutar; internet yokken de okunur/yazılır,
  * bağlantı gelince eşitlenir.
@@ -26,6 +28,8 @@ class FamilyStore(val code: String) {
     val categories = family.collection("categories")
     val tasks = family.collection("tasks")
     val shopping = family.collection("shopping")
+    val buildItems = family.collection("buildItems")
+    val buildQuotes = family.collection("buildQuotes")
 
     fun batch() = db.batch()
 

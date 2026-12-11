@@ -15,8 +15,8 @@ android {
         applicationId = "com.yapilacaklar.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "3.0"
     }
 
     // İmza anahtarı depoda tutulmaz. Bilgiler şuradan okunur:
@@ -82,4 +82,5 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
 }

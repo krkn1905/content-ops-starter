@@ -12,6 +12,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Icon
@@ -34,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.yapilacaklar.app.ui.build.BuildScreen
 
 private val AppColors = lightColorScheme(
     primary = Color(0xFF3949AB),
@@ -61,25 +63,31 @@ fun YapilacaklarApp(vm: AppViewModel = viewModel()) {
                         selected = tab == 0,
                         onClick = { tab = 0 },
                         icon = { Icon(Icons.Filled.Check, contentDescription = null) },
-                        label = { Text("Yapılacaklar") },
+                        label = { Text("İşler", maxLines = 1) },
                     )
                     NavigationBarItem(
                         selected = tab == 1,
                         onClick = { tab = 1 },
                         icon = { Icon(Icons.Filled.ShoppingCart, contentDescription = null) },
-                        label = { Text("Alışveriş") },
+                        label = { Text("Alışveriş", maxLines = 1) },
                     )
                     NavigationBarItem(
                         selected = tab == 2,
                         onClick = { tab = 2 },
-                        icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
-                        label = { Text("Kategoriler") },
+                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                        label = { Text("İnşaat", maxLines = 1) },
                     )
                     NavigationBarItem(
                         selected = tab == 3,
                         onClick = { tab = 3 },
+                        icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                        label = { Text("Kategori", maxLines = 1) },
+                    )
+                    NavigationBarItem(
+                        selected = tab == 4,
+                        onClick = { tab = 4 },
                         icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                        label = { Text("Ayarlar") },
+                        label = { Text("Ayarlar", maxLines = 1) },
                     )
                 }
             },
@@ -88,7 +96,8 @@ fun YapilacaklarApp(vm: AppViewModel = viewModel()) {
             when (tab) {
                 0 -> TasksScreen(vm, modifier)
                 1 -> ShoppingScreen(vm, modifier)
-                2 -> CategoriesScreen(vm, modifier)
+                2 -> BuildScreen(vm, modifier)
+                3 -> CategoriesScreen(vm, modifier)
                 else -> SettingsScreen(vm, modifier)
             }
         }
