@@ -15,12 +15,14 @@ import com.yapilacaklar.app.MainActivity
 import com.yapilacaklar.app.R
 import com.yapilacaklar.app.data.Prefs
 import com.yapilacaklar.app.data.Task
+import com.yapilacaklar.app.sync.InstallmentReminders
 import com.yapilacaklar.app.sync.SyncWorker
 
 /** Yapılacak işler için telefonda bildirim (hatırlatma) kurar. */
 object ReminderScheduler {
     const val CHANNEL_ID = "hatirlatmalar"
     const val CHANNEL_NEW = "yeni_isler"
+    const val EXTRA_KIND = "kind"
     private const val EXTRA_TITLE = "title"
     private const val EXTRA_NOTE = "note"
     private const val EXTRA_ID = "task_id"
@@ -123,7 +125,11 @@ object ReminderScheduler {
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        ReminderScheduler.onAlarm(context, intent)
+        if (intent.getStringExtra(ReminderScheduler.EXTRA_KIND) == InstallmentReminders.KIND) {
+            InstallmentReminders.onAlarm(context, intent)
+        } else {
+            ReminderScheduler.onAlarm(context, intent)
+        }
     }
 }
 
@@ -132,6 +138,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             ReminderScheduler.rescheduleFromCache(context)
+            InstallmentReminders.rescheduleFromCache(context)
             SyncWorker.schedule(context)
         }
     }

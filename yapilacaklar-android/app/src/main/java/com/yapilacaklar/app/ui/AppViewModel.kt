@@ -17,10 +17,12 @@ import com.yapilacaklar.app.data.FamilyStore
 import com.yapilacaklar.app.data.LegacyDatabase
 import com.yapilacaklar.app.data.Member
 import com.yapilacaklar.app.data.Prefs
+import com.yapilacaklar.app.data.PurchaseMapping
 import com.yapilacaklar.app.data.ShoppingItem
 import com.yapilacaklar.app.data.Task
 import com.yapilacaklar.app.data.sortTasks
 import com.yapilacaklar.app.reminder.ReminderScheduler
+import com.yapilacaklar.app.sync.InstallmentReminders
 import com.yapilacaklar.app.sync.SyncWorker
 import com.yapilacaklar.app.sync.TaskSync
 import kotlinx.coroutines.launch
@@ -228,6 +230,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     .sortedWith(compareBy<ShoppingItem> { it.bought }.thenByDescending { it.createdAt })
             }
         }
+        // Borç vadesi bildirimleri, İnşaat sekmesi açılmasa da kurulsun diye burada dinlenir.
+        listeners += s.buildInstallments.addSnapshotListener { snap, _ ->
+            if (snap != null) {
+                InstallmentReminders.apply(context, snap.documents.mapNotNull { PurchaseMapping.installmentFrom(it) })
+            }
+        }
         listeners += s.members.addSnapshotListener { snap, _ ->
             if (snap != null) {
                 members = snap.documents.mapNotNull { FamilyStore.memberFrom(it) }.sortedBy { it.name.lowercase() }
@@ -253,6 +261,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         listeners.forEach { it.remove() }
         listeners.clear()
         tasks.forEach { ReminderScheduler.cancel(context, it.id) }
+        InstallmentReminders.apply(context, emptyList())
         SyncWorker.cancel(context)
         prefs.clearFamily()
         store = null

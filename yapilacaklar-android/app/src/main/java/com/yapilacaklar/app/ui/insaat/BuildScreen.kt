@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,6 +48,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -53,6 +57,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -83,23 +88,87 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val GoodGreen = Color(0xFF2E7D32)
+internal val GoodGreen = Color(0xFF2E7D32)
 private val dateFormat = SimpleDateFormat("d MMMM yyyy", Locale.forLanguageTag("tr-TR"))
-private fun formatDate(millis: Long) = dateFormat.format(Date(millis))
+internal fun formatDate(millis: Long): String = dateFormat.format(Date(millis))
 
 @Composable
 fun BuildScreen(appVm: AppViewModel, modifier: Modifier = Modifier) {
     val vm: BuildViewModel = viewModel()
     LaunchedEffect(appVm.familyCode, appVm.memberId) { vm.attach(appVm.familyCode, appVm.memberId) }
 
+    var section by rememberSaveable { mutableIntStateOf(0) }
     var openItemId by rememberSaveable { mutableStateOf<String?>(null) }
+    var openPurchaseId by rememberSaveable { mutableStateOf<String?>(null) }
     val openItem = vm.items.firstOrNull { it.id == openItemId }
+    val openPurchase = vm.purchases.firstOrNull { it.id == openPurchaseId }
 
-    if (openItemId != null && openItem != null) {
-        BackHandler { openItemId = null }
-        ItemDetail(vm, appVm, openItem, modifier, onBack = { openItemId = null })
-    } else {
-        ItemList(vm, modifier, onOpen = { openItemId = it })
+    when {
+        openPurchaseId != null && openPurchase != null -> {
+            BackHandler { openPurchaseId = null }
+            PurchaseDetail(vm, appVm, openPurchase, modifier, onBack = { openPurchaseId = null })
+        }
+        openItemId != null && openItem != null -> {
+            BackHandler { openItemId = null }
+            ItemDetail(vm, appVm, openItem, modifier, onBack = { openItemId = null }, onOpenPurchase = { openPurchaseId = it })
+        }
+        else -> BuildHome(
+            vm = vm,
+            modifier = modifier,
+            section = section,
+            onSection = { section = it },
+            onOpenItem = { openItemId = it },
+            onOpenPurchase = { openPurchaseId = it },
+        )
+    }
+}
+
+/** İnşaat ana ekranı: Kalemler / Satın Almalar / Borçlar bölümleri. */
+@Composable
+private fun BuildHome(
+    vm: BuildViewModel,
+    modifier: Modifier,
+    section: Int,
+    onSection: (Int) -> Unit,
+    onOpenItem: (String) -> Unit,
+    onOpenPurchase: (String) -> Unit,
+) {
+    Column(modifier) {
+        TopAppBar(
+            title = {
+                Column {
+                    Text("İnşaat")
+                    Text(
+                        "${vm.items.size} kalem · ${vm.purchases.size} satın alma",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = BuildBrown,
+                titleContentColor = Color.White,
+            ),
+        )
+        val unpaidCount = vm.installments.count { !it.paid }
+        TabRow(selectedTabIndex = section) {
+            Tab(selected = section == 0, onClick = { onSection(0) }, text = { Text("Kalemler") })
+            Tab(selected = section == 1, onClick = { onSection(1) }, text = { Text("Satın alma") })
+            Tab(
+                selected = section == 2,
+                onClick = { onSection(2) },
+                text = { Text(if (unpaidCount > 0) "Borçlar ($unpaidCount)" else "Borçlar") },
+            )
+        }
+        vm.error?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(12.dp))
+        }
+        Box(Modifier.weight(1f)) {
+            when (section) {
+                0 -> ItemList(vm, Modifier, onOpen = onOpenItem)
+                1 -> PurchaseList(vm, onOpen = onOpenPurchase)
+                else -> DebtList(vm, onOpenPurchase = onOpenPurchase)
+            }
+        }
     }
 }
 
@@ -120,23 +189,7 @@ private fun ItemList(vm: BuildViewModel, modifier: Modifier, onOpen: (String) ->
 
     Scaffold(
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("İnşaat")
-                        Text(
-                            "${vm.items.size} kalem · ${vm.quotes.size} teklif",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF6D4C41),
-                    titleContentColor = Color.White,
-                ),
-            )
-        },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { creating = true },
@@ -146,9 +199,6 @@ private fun ItemList(vm: BuildViewModel, modifier: Modifier, onOpen: (String) ->
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            vm.error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(12.dp))
-            }
             if (usedCategories.isNotEmpty()) {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
@@ -198,7 +248,13 @@ private fun ItemList(vm: BuildViewModel, modifier: Modifier, onOpen: (String) ->
                     }
                 }
                 items(visible, key = { it.id }) { item ->
-                    ItemCard(item, vm.quotesOf(item.id).size, vm.bestQuote(item), onClick = { onOpen(item.id) })
+                    ItemCard(
+                        item,
+                        vm.quotesOf(item.id).size,
+                        vm.bestQuote(item),
+                        purchased = vm.purchasesOf(item.id).sumOf { it.total }.takeIf { it > 0 },
+                        onClick = { onOpen(item.id) },
+                    )
                 }
             }
             }
@@ -219,7 +275,7 @@ private fun ItemList(vm: BuildViewModel, modifier: Modifier, onOpen: (String) ->
 }
 
 @Composable
-private fun ItemCard(item: BuildItem, quoteCount: Int, best: Quote?, onClick: () -> Unit) {
+private fun ItemCard(item: BuildItem, quoteCount: Int, best: Quote?, purchased: Double?, onClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -237,7 +293,18 @@ private fun ItemCard(item: BuildItem, quoteCount: Int, best: Quote?, onClick: ()
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
-                if (best == null) {
+                if (purchased != null) {
+                    Text(
+                        "Satın alındı",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(BuildBrown)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                    Text(formatMoney(purchased), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                } else if (best == null) {
                     Text("Teklif yok", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                 } else {
                     Text(
@@ -274,8 +341,12 @@ private fun ItemDetail(
     item: BuildItem,
     modifier: Modifier,
     onBack: () -> Unit,
+    onOpenPurchase: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    var buying by remember { mutableStateOf<Quote?>(null) }
+    var buyingWithoutQuote by remember { mutableStateOf(false) }
+    val purchases = vm.purchasesOf(item.id)
     var editingItem by remember { mutableStateOf(false) }
     var confirmDeleteItem by remember { mutableStateOf(false) }
     var addingQuote by remember { mutableStateOf(false) }
@@ -305,7 +376,7 @@ private fun ItemDetail(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF6D4C41),
+                    containerColor = BuildBrown,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White,
                     actionIconContentColor = Color.White,
@@ -348,6 +419,19 @@ private fun ItemDetail(
                 }
             }
 
+            if (purchases.isNotEmpty()) {
+                item {
+                    Text(
+                        "Satın almalar",
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(top = 8.dp, start = 4.dp),
+                    )
+                }
+                items(purchases, key = { "p" + it.id }) { p ->
+                    PurchaseCard(p, item.name, vm.statusOf(p), onClick = { onOpenPurchase(p.id) })
+                }
+            }
+
             item {
                 Text(
                     if (quotes.isEmpty()) "Henüz teklif yok. Firmalardan aldığınız fiyatları \"Teklif ekle\" ile girin."
@@ -372,9 +456,31 @@ private fun ItemDetail(
                         )
                     },
                     onDelete = { deletingQuote = q },
+                    onBuy = { buying = q },
                 )
             }
+
+            item {
+                TextButton(onClick = { buyingWithoutQuote = true }) {
+                    Text("Teklif girmeden satın alma ekle")
+                }
+            }
         }
+    }
+
+    if (buying != null || buyingWithoutQuote) {
+        PurchaseDialog(
+            initial = null,
+            item = item,
+            quote = buying,
+            onDismiss = { buying = null; buyingWithoutQuote = false },
+            onSave = { p ->
+                val id = vm.savePurchase(p)
+                buying = null
+                buyingWithoutQuote = false
+                if (id != null) onOpenPurchase(id)
+            },
+        )
     }
 
     if (editingItem) {
@@ -398,7 +504,13 @@ private fun ItemDetail(
         AlertDialog(
             onDismissRequest = { confirmDeleteItem = false },
             title = { Text("Kalem silinsin mi?") },
-            text = { Text("\"${item.name}\" ve ona ait ${quotes.size} teklif silinecek. Bu işlem eşinizin telefonundan da silinir.") },
+            text = {
+                Text(
+                    "\"${item.name}\" ve ona ait ${quotes.size} teklif" +
+                        (if (purchases.isNotEmpty()) ", ${purchases.size} satın alma ve tüm ödeme/borç kayıtları" else "") +
+                        " silinecek. Bu işlem eşinizin telefonundan da silinir."
+                )
+            },
             confirmButton = {
                 TextButton(onClick = { confirmDeleteItem = false; onBack(); vm.deleteItem(item) }) { Text("Sil") }
             },
@@ -428,6 +540,7 @@ private fun QuoteCard(
     onClick: () -> Unit,
     onCall: () -> Unit,
     onDelete: () -> Unit,
+    onBuy: () -> Unit,
 ) {
     val total = quote.total(quantity)
     val expired = quote.isExpired()
@@ -509,11 +622,19 @@ private fun QuoteCard(
             if (quote.note.isNotBlank()) {
                 Text(quote.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(
-                "Ekleyen: $addedBy",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Ekleyen: $addedBy",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedButton(onClick = onBuy, modifier = Modifier.padding(end = 8.dp)) {
+                    Icon(Icons.Filled.ShoppingCart, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Satın aldım")
+                }
+            }
         }
     }
 }

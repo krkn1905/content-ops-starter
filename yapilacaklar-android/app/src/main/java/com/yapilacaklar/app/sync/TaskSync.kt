@@ -11,6 +11,7 @@ import androidx.work.WorkerParameters
 import com.yapilacaklar.app.data.FamilyStore
 import com.yapilacaklar.app.data.Member
 import com.yapilacaklar.app.data.Prefs
+import com.yapilacaklar.app.data.PurchaseMapping
 import com.yapilacaklar.app.data.Task
 import com.yapilacaklar.app.reminder.ReminderScheduler
 import kotlinx.coroutines.tasks.await
@@ -71,6 +72,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             val members = store.members.get().await().documents.mapNotNull { FamilyStore.memberFrom(it) }
             val tasks = taskSnap.documents.mapNotNull { FamilyStore.taskFrom(it) }
             TaskSync.apply(applicationContext, tasks, members, fromServer = !taskSnap.metadata.isFromCache)
+            val installments = store.buildInstallments.get().await().documents
+                .mapNotNull { PurchaseMapping.installmentFrom(it) }
+            InstallmentReminders.apply(applicationContext, installments)
             Result.success()
         } catch (e: Exception) {
             Result.retry()

@@ -78,6 +78,47 @@ class Prefs(context: Context) {
             sp.edit().putString("cached_tasks", arr.toString()).apply()
         }
 
+    /** Borç vadesi bildirimlerini telefon yeniden başlayınca kurabilmek için taksitlerin kopyası. */
+    var cachedInstallments: List<Installment>
+        get() {
+            val arr = JSONArray(sp.getString("cached_installments", "[]") ?: "[]")
+            return (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                Installment(
+                    id = o.getString("id"),
+                    paymentId = o.optString("paymentId"),
+                    purchaseId = o.optString("purchaseId"),
+                    no = o.optInt("no", 1),
+                    count = o.optInt("count", 1),
+                    amount = o.optDouble("amount", 0.0),
+                    dueDate = if (o.has("dueDate")) o.getLong("dueDate") else null,
+                    paid = o.optBoolean("paid"),
+                    creditor = o.optString("creditor"),
+                    title = o.optString("title"),
+                    debtType = DebtType.of(o.optString("debtType")),
+                )
+            }
+        }
+        set(v) {
+            val arr = JSONArray()
+            v.forEach { t ->
+                arr.put(JSONObject().apply {
+                    put("id", t.id)
+                    put("paymentId", t.paymentId)
+                    put("purchaseId", t.purchaseId)
+                    put("no", t.no)
+                    put("count", t.count)
+                    put("amount", t.amount)
+                    if (t.dueDate != null) put("dueDate", t.dueDate)
+                    put("paid", t.paid)
+                    put("creditor", t.creditor)
+                    put("title", t.title)
+                    put("debtType", t.debtType.key)
+                })
+            }
+            sp.edit().putString("cached_installments", arr.toString()).apply()
+        }
+
     fun clearFamily() {
         sp.edit()
             .remove("family_code")
@@ -85,6 +126,7 @@ class Prefs(context: Context) {
             .remove("first_sync_done")
             .remove("known_task_ids")
             .remove("cached_tasks")
+            .remove("cached_installments")
             .apply()
     }
 }
