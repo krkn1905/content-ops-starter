@@ -150,7 +150,8 @@ private fun BuildHome(
                 titleContentColor = Color.White,
             ),
         )
-        val unpaidCount = vm.installments.count { !it.paid }
+        val unpaidCount = vm.installments.count { !it.paid } +
+            vm.purchases.count { vm.statusOf(it).unplanned > 0.005 }
         TabRow(selectedTabIndex = section) {
             Tab(selected = section == 0, onClick = { onSection(0) }, text = { Text("Kalemler") })
             Tab(selected = section == 1, onClick = { onSection(1) }, text = { Text("Alımlar") })

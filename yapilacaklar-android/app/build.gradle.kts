@@ -15,8 +15,8 @@ android {
         applicationId = "com.yapilacaklar.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "7.0"
+        versionCode = 8
+        versionName = "7.1"
     }
 
     // İmza anahtarı depoda tutulmaz. Bilgiler şuradan okunur:

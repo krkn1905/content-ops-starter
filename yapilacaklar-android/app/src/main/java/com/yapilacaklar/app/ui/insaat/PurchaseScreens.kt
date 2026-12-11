@@ -130,7 +130,7 @@ internal fun PurchaseList(vm: BuildViewModel, onOpen: (String) -> Unit) {
                     SummaryLine("Toplam satın alma", total, bold = true)
                     SummaryLine("Ödenen", paid, color = GoodGreen)
                     SummaryLine("Kalan borç", debt, color = if (debt > 0) MaterialTheme.colorScheme.error else null)
-                    if (unplanned > 0.005) SummaryLine("Ödeme planı girilmemiş", unplanned, color = Color(0xFFE65100))
+                    if (unplanned > 0.005) SummaryLine("Ödenmemiş (açık hesap)", unplanned, color = Color(0xFFE65100))
                 }
             }
         }
@@ -186,7 +186,7 @@ internal fun PurchaseCard(p: Purchase, itemName: String, st: PurchaseStatus, onC
                     else -> buildString {
                         append("Ödenen ").append(formatMoney(st.paid))
                         if (st.debtRemaining > 0) append(" · Borç ").append(formatMoney(st.debtRemaining))
-                        if (st.unplanned > 0.005) append(" · Planlanmamış ").append(formatMoney(st.unplanned))
+                        if (st.unplanned > 0.005) append(" · Ödenmemiş ").append(formatMoney(st.unplanned))
                     }
                 },
                 style = MaterialTheme.typography.bodySmall,
@@ -214,6 +214,9 @@ internal fun DebtList(vm: BuildViewModel, onOpenPurchase: (String) -> Unit) {
         set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59)
     }.timeInMillis
     val thisMonth = unpaid.filter { it.dueDate != null && it.dueDate <= monthEnd }
+    // Ödemesi (nakit ya da borç olarak) henüz girilmemiş kalan tutarlar: açık hesap.
+    val open = vm.purchases.map { it to vm.statusOf(it) }.filter { it.second.unplanned > 0.005 }
+    val openTotal = open.sumOf { it.second.unplanned }
 
     LazyColumn(
         contentPadding = PaddingValues(12.dp),
@@ -225,7 +228,11 @@ internal fun DebtList(vm: BuildViewModel, onOpenPurchase: (String) -> Unit) {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    SummaryLine("Toplam kalan borç", unpaid.sumOf { it.amount }, bold = true)
+                    SummaryLine("Toplam ödenmemiş", unpaid.sumOf { it.amount } + openTotal, bold = true)
+                    if (openTotal > 0.005) {
+                        SummaryLine("Vadesi belli borçlar", unpaid.sumOf { it.amount })
+                        SummaryLine("Açık hesap (ödemesi girilmemiş)", openTotal, color = Color(0xFFE65100))
+                    }
                     SummaryLine("Bu ay ödenecek (gecikenler dahil)", thisMonth.sumOf { it.amount })
                     if (overdue.isNotEmpty()) {
                         SummaryLine("Geciken (${overdue.size} ödeme)", overdue.sumOf { it.amount }, color = MaterialTheme.colorScheme.error)
@@ -239,6 +246,46 @@ internal fun DebtList(vm: BuildViewModel, onOpenPurchase: (String) -> Unit) {
                 }
             }
         }
+        if (open.isNotEmpty() && !showPaid) {
+            item {
+                Text(
+                    "Açık hesap",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                )
+                Text(
+                    "Satın alma tutarının ödenmemiş kısmı. Ödedikçe ya da vadesini öğrendikçe satın almaya girip " +
+                        "\"Ödeme ekle\" ile nakit veya borç (taksit, çek, vadeli…) olarak girin.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            }
+            items(open, key = { "acik" + it.first.id }) { (p, st) ->
+                Card(Modifier.fillMaxWidth().clickable { onOpenPurchase(p.id) }) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(vm.itemName(p.itemId), fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "${p.supplier} · ${formatDate(p.date)} · toplam ${formatMoney(p.total)}, ödenen ${formatMoney(st.paid)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Text(formatMoney(st.unplanned), fontWeight = FontWeight.Bold, color = Color(0xFFE65100))
+                    }
+                }
+            }
+            item {
+                Text(
+                    "Vadeli borçlar",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+                )
+            }
+        }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = !showPaid, onClick = { showPaid = false }, label = { Text("Ödenecekler (${unpaid.size})") })
@@ -248,7 +295,7 @@ internal fun DebtList(vm: BuildViewModel, onOpenPurchase: (String) -> Unit) {
         if (list.isEmpty()) {
             item {
                 Text(
-                    if (showPaid) "Henüz ödenmiş borç yok." else "Ödenecek borç yok.",
+                    if (showPaid) "Henüz ödenmiş borç yok." else "Vadesi girilmiş borç yok.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(8.dp),
                 )
@@ -394,7 +441,7 @@ internal fun PurchaseDetail(
                         SummaryLine("Ödenen", st.paid, color = GoodGreen)
                         SummaryLine("Kalan borç", st.debtRemaining, color = if (st.debtRemaining > 0) MaterialTheme.colorScheme.error else null)
                         if (st.unplanned > 0.005) {
-                            SummaryLine("Ödeme planı girilmemiş", st.unplanned, color = Color(0xFFE65100))
+                            SummaryLine("Ödenmemiş (açık hesap)", st.unplanned, color = Color(0xFFE65100))
                             Text(
                                 "Bu tutarın nasıl ödendiğini (nakit, borç…) \"Ödeme ekle\" ile girin.",
                                 style = MaterialTheme.typography.bodySmall,
@@ -671,7 +718,7 @@ internal fun PaymentDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    "Planlanmamış tutar: ${formatMoney(suggested)}",
+                    "Ödenmemiş tutar: ${formatMoney(suggested)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -698,7 +745,7 @@ internal fun PaymentDialog(
                     supportingText = {
                         Text(
                             when {
-                                tooMuch -> "Planlanmamış tutardan fazla"
+                                tooMuch -> "Ödenmemiş tutardan fazla"
                                 amount != null -> "= ${formatMoney(amount)}"
                                 else -> ""
                             }

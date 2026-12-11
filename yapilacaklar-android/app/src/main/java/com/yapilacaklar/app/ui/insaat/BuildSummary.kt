@@ -58,8 +58,11 @@ internal fun BuildSummary(vm: BuildViewModel) {
         SummaryCard("Genel durum") {
             SummaryLine("Satın alınan toplam", bought, bold = true)
             SummaryLine("Ödenen", paid, color = GoodGreen)
-            SummaryLine("Kalan borç", debt, color = if (debt > 0) MaterialTheme.colorScheme.error else null)
-            if (unplanned > 0.005) SummaryLine("Ödeme planı girilmemiş", unplanned, color = Color(0xFFE65100))
+            SummaryLine("Ödenmemiş toplam", debt + unplanned, color = if (debt + unplanned > 0.005) MaterialTheme.colorScheme.error else null)
+            if (unplanned > 0.005) {
+                SummaryLine("  vadeli borçlar", debt)
+                SummaryLine("  açık hesap (ödemesi girilmemiş)", unplanned, color = Color(0xFFE65100))
+            }
             if (bought > 0) {
                 Spacer(Modifier.size(6.dp))
                 LinearProgressIndicator(
