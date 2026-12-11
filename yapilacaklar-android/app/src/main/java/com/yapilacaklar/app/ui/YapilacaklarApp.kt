@@ -35,7 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.yapilacaklar.app.ui.build.BuildScreen
+import com.yapilacaklar.app.ui.insaat.BuildScreen
 
 private val AppColors = lightColorScheme(
     primary = Color(0xFF3949AB),
