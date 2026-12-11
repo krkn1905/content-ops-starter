@@ -25,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.compose.BackHandler
+import com.yapilacaklar.app.AppLaunch
 import com.yapilacaklar.app.ui.altin.GoldScreen
 import com.yapilacaklar.app.ui.insaat.BuildScreen
 
@@ -59,6 +61,8 @@ fun YapilacaklarApp(vm: AppViewModel = viewModel()) {
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.resync() }
         var tab by rememberSaveable { mutableIntStateOf(0) }
         var showCategories by rememberSaveable { mutableStateOf(false) }
+        // Widget'tan "yeni iş" istenince İşler sekmesine geç.
+        LaunchedEffect(AppLaunch.newTaskRequest) { if (AppLaunch.newTaskRequest > 0) tab = 0 }
         Scaffold(
             bottomBar = {
                 NavigationBar {

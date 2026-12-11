@@ -21,6 +21,9 @@ import java.security.SecureRandom
  *                                  – satın almalar, ödemeler, borç vadeleri
  * families/{kod}/metalTxns/{id}, metalPrices/{key}, priceAlarms/{id}
  *                                  – altın/gümüş alış-satışları, banka fiyatları, fiyat alarmları
+ * families/{kod}/recipes/{id}, mealPlan/{gün_öğün} – tarifler ve yemek planı
+ * families/{kod}/photos/{id}       – işlere / inşaat kayıtlarına eklenen fotoğraflar
+ * families/{kod}/settings/{ad}     – ortak ayarlar (ör. Google Sheets yedeği)
  *
  * Firestore telefonda bir kopya tutar; internet yokken de okunur/yazılır,
  * bağlantı gelince eşitlenir.
@@ -40,6 +43,10 @@ class FamilyStore(val code: String) {
     val metalTxns = family.collection("metalTxns")
     val metalPrices = family.collection("metalPrices")
     val priceAlarms = family.collection("priceAlarms")
+    val recipes = family.collection("recipes")
+    val mealPlan = family.collection("mealPlan")
+    val photos = family.collection("photos")
+    val settings = family.collection("settings")
 
     fun batch() = db.batch()
 

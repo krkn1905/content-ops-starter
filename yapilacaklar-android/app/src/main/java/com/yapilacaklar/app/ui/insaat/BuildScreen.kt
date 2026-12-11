@@ -83,6 +83,7 @@ import com.yapilacaklar.app.data.formatMoney
 import com.yapilacaklar.app.data.formatNumber
 import com.yapilacaklar.app.data.parseNumber
 import com.yapilacaklar.app.ui.AppViewModel
+import com.yapilacaklar.app.ui.PhotoStrip
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -152,12 +153,13 @@ private fun BuildHome(
         val unpaidCount = vm.installments.count { !it.paid }
         TabRow(selectedTabIndex = section) {
             Tab(selected = section == 0, onClick = { onSection(0) }, text = { Text("Kalemler") })
-            Tab(selected = section == 1, onClick = { onSection(1) }, text = { Text("Satın alma") })
+            Tab(selected = section == 1, onClick = { onSection(1) }, text = { Text("Alımlar") })
             Tab(
                 selected = section == 2,
                 onClick = { onSection(2) },
-                text = { Text(if (unpaidCount > 0) "Borçlar ($unpaidCount)" else "Borçlar") },
+                text = { Text(if (unpaidCount > 0) "Borçlar ($unpaidCount)" else "Borçlar", maxLines = 1) },
             )
+            Tab(selected = section == 3, onClick = { onSection(3) }, text = { Text("Özet") })
         }
         vm.error?.let {
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(12.dp))
@@ -166,7 +168,8 @@ private fun BuildHome(
             when (section) {
                 0 -> ItemList(vm, Modifier, onOpen = onOpenItem)
                 1 -> PurchaseList(vm, onOpen = onOpenPurchase)
-                else -> DebtList(vm, onOpenPurchase = onOpenPurchase)
+                2 -> DebtList(vm, onOpenPurchase = onOpenPurchase)
+                else -> BuildSummary(vm)
             }
         }
     }
@@ -415,6 +418,8 @@ private fun ItemDetail(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Spacer(Modifier.size(8.dp))
+                        PhotoStrip(appVm.familyCode, appVm.memberId, item.id, "Fotoğraflar (ölçü, malzeme, teklif kâğıdı…)")
                     }
                 }
             }

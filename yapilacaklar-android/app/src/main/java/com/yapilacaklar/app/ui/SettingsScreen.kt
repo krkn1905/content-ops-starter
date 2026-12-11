@@ -133,6 +133,9 @@ fun SettingsScreen(vm: AppViewModel, modifier: Modifier = Modifier, onOpenCatego
                 }
             }
 
+            // ---- Google Sheets yedeği ----
+            SheetsBackupCard(vm)
+
             // ---- Kategoriler ----
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
@@ -249,4 +252,63 @@ private fun CalendarPicker(onChanged: () -> Unit) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+
+@Composable
+private fun SheetsBackupCard(vm: AppViewModel) {
+    var url by remember(vm.sheetsUrl) { mutableStateOf(vm.sheetsUrl) }
+    var showHelp by remember { mutableStateOf(false) }
+    val validUrl = url.trim().startsWith("https://script.google.com/")
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Google Sheets yedeği", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "İşler, alışveriş, inşaat, altın ve yemek planı kayıtlarınız Google E-Tablonuza kopyalanır. " +
+                    "Adres girildikten sonra günde bir kez kendiliğinden yedeklenir. Ayar ortaktır; bir kişinin girmesi yeterli.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.size(8.dp))
+            OutlinedTextField(
+                value = url,
+                onValueChange = { url = it },
+                label = { Text("Apps Script web uygulaması adresi") },
+                placeholder = { Text("https://script.google.com/macros/s/…/exec") },
+                isError = url.isNotBlank() && !validUrl,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (url.trim() != vm.sheetsUrl) {
+                    TextButton(enabled = url.isBlank() || validUrl, onClick = { vm.saveSheetsUrl(url) }) { Text("Kaydet") }
+                }
+                Button(
+                    enabled = vm.sheetsUrl.isNotBlank() && !vm.backupBusy,
+                    onClick = { vm.backupNow() },
+                ) { Text(if (vm.backupBusy) "Yedekleniyor…" else "Şimdi yedekle") }
+                Spacer(Modifier.width(8.dp))
+                TextButton(onClick = { showHelp = !showHelp }) { Text(if (showHelp) "Gizle" else "Nasıl kurulur?") }
+            }
+            if (vm.lastBackupAt > 0) {
+                Text(
+                    "Son yedek: ${formatDateTime(vm.lastBackupAt)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            vm.backupMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            if (showHelp) {
+                Text(
+                    "1) Google Drive'da \"Ajanda+ Yedek\" adlı e-tabloyu açın (yoksa boş bir e-tablo oluşturun).\n" +
+                        "2) Uzantılar → Apps Script'i açın, içindekini silip size verilen yedek kodunu yapıştırın, kaydedin.\n" +
+                        "3) Dağıt → Yeni dağıtım → tür: Web uygulaması. \"Erişimi olanlar: Herkes\" seçip Dağıt'a basın, izin verin.\n" +
+                        "4) Verilen \"/exec\" ile biten adresi buraya yapıştırıp Kaydet'e, sonra Şimdi yedekle'ye basın.\n\n" +
+                        "E-tablo ilk yedekte bu ortak listeye bağlanır; adresi bilen başka biri oraya yazamaz.",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+    }
 }

@@ -14,6 +14,7 @@ import com.yapilacaklar.app.data.Prefs
 import com.yapilacaklar.app.data.PurchaseMapping
 import com.yapilacaklar.app.data.Task
 import com.yapilacaklar.app.reminder.ReminderScheduler
+import com.yapilacaklar.app.widget.TodayWidget
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.TimeUnit
 
@@ -54,6 +55,7 @@ object TaskSync {
         if (fromServer) prefs.firstSyncDone = true
 
         CalendarSync.sync(context, tasks, me)
+        TodayWidget.update(context)
     }
 }
 
@@ -75,6 +77,11 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             val installments = store.buildInstallments.get().await().documents
                 .mapNotNull { PurchaseMapping.installmentFrom(it) }
             InstallmentReminders.apply(applicationContext, installments)
+            try {
+                SheetsBackup.autoIfDue(store, code)
+            } catch (e: Exception) {
+                // Yedek bir sonraki çalışmada tekrar denenir.
+            }
             try {
                 MetalPrices.checkAlarms(applicationContext, store)
             } catch (e: Exception) {

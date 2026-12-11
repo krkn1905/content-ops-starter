@@ -54,6 +54,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.res.painterResource
+import com.yapilacaklar.app.R
+import com.yapilacaklar.app.data.splitShoppingSpeech
 
 @Composable
 fun ShoppingScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
@@ -65,6 +72,11 @@ fun ShoppingScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
     val nameFocus = remember { FocusRequester() }
 
     val remaining = vm.shopping.count { !it.bought }
+    var section by rememberSaveable { mutableIntStateOf(0) }
+    val voice = rememberVoiceInput("Ne alınacak? Örn. \"2 kilo domates, ekmek ve süt\"") { text ->
+        val n = vm.addShoppingItems(splitShoppingSpeech(text))
+        Toast.makeText(context, if (n > 0) "$n ürün eklendi" else "Yeni ürün yok (listede zaten var)", Toast.LENGTH_SHORT).show()
+    }
 
     fun add() {
         if (name.isBlank()) return
@@ -77,11 +89,19 @@ fun ShoppingScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
     Scaffold(
         modifier = modifier,
         topBar = {
+          Column {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Alışveriş Listesi")
-                        Text("$remaining ürün alınacak", style = MaterialTheme.typography.bodySmall)
+                        Text(listOf("Alışveriş Listesi", "Yemek Planı", "Tarifler")[section])
+                        Text(
+                            when (section) {
+                                0 -> "$remaining ürün alınacak"
+                                1 -> "Haftalık öğle ve akşam yemekleri"
+                                else -> "${vm.recipes.size} tarif"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -90,6 +110,7 @@ fun ShoppingScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
                     actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
                 actions = {
+                  if (section == 0) {
                     IconButton(
                         onClick = { shareShoppingList(context, vm.shopping) },
                         enabled = remaining > 0,
@@ -109,10 +130,25 @@ fun ShoppingScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
                             onClick = { confirmClearAll = true; menuOpen = false },
                         )
                     }
+                  }
                 },
             )
+            TabRow(selectedTabIndex = section) {
+                Tab(selected = section == 0, onClick = { section = 0 }, text = { Text("Liste") })
+                Tab(selected = section == 1, onClick = { section = 1 }, text = { Text("Yemek planı") })
+                Tab(selected = section == 2, onClick = { section = 2 }, text = { Text("Tarifler") })
+            }
+          }
         },
     ) { padding ->
+        if (section == 1) {
+            MealPlanView(vm, Modifier.padding(padding).fillMaxSize())
+            return@Scaffold
+        }
+        if (section == 2) {
+            RecipesView(vm, Modifier.padding(padding).fillMaxSize())
+            return@Scaffold
+        }
         Column(Modifier.padding(padding).fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().padding(12.dp),
@@ -140,9 +176,15 @@ fun ShoppingScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
                     keyboardActions = KeyboardActions(onDone = { add() }),
                     modifier = Modifier.width(96.dp),
                 )
-                Spacer(Modifier.width(8.dp))
-                FilledIconButton(onClick = { add() }, enabled = name.isNotBlank()) {
-                    Icon(Icons.Filled.Add, contentDescription = "Ekle")
+                Spacer(Modifier.width(4.dp))
+                if (name.isBlank()) {
+                    FilledIconButton(onClick = voice) {
+                        Icon(painterResource(R.drawable.ic_mic), contentDescription = "Sesle ekle")
+                    }
+                } else {
+                    FilledIconButton(onClick = { add() }) {
+                        Icon(Icons.Filled.Add, contentDescription = "Ekle")
+                    }
                 }
             }
 

@@ -14,6 +14,15 @@ import com.yapilacaklar.app.data.Category
 import com.yapilacaklar.app.data.CategoryColors
 import com.yapilacaklar.app.data.DefaultCategories
 import com.yapilacaklar.app.data.FamilyStore
+import com.yapilacaklar.app.data.Installment
+import com.yapilacaklar.app.data.LifeMapping
+import com.yapilacaklar.app.data.MealEntry
+import com.yapilacaklar.app.data.MealSlot
+import com.yapilacaklar.app.data.Recipe
+import com.yapilacaklar.app.data.SampleRecipes
+import com.yapilacaklar.app.data.mealId
+import com.yapilacaklar.app.data.splitQuantity
+import com.yapilacaklar.app.sync.SheetsBackup
 import com.yapilacaklar.app.data.LegacyDatabase
 import com.yapilacaklar.app.data.Member
 import com.yapilacaklar.app.data.Prefs
@@ -23,6 +32,7 @@ import com.yapilacaklar.app.data.Task
 import com.yapilacaklar.app.data.sortTasks
 import com.yapilacaklar.app.reminder.ReminderScheduler
 import com.yapilacaklar.app.sync.InstallmentReminders
+import com.yapilacaklar.app.sync.Photos
 import com.yapilacaklar.app.sync.SyncWorker
 import com.yapilacaklar.app.sync.TaskSync
 import kotlinx.coroutines.launch
@@ -52,6 +62,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var members by mutableStateOf(emptyList<Member>())
         private set
+    var installments by mutableStateOf(emptyList<Installment>())
+        private set
+    var recipes by mutableStateOf(emptyList<Recipe>())
+        private set
+    /** Yemek planı: id ("yyyy-MM-dd_öğün") -> kayıt */
+    var meals by mutableStateOf(emptyMap<String, MealEntry>())
+        private set
+    /** Google Sheets yedeği ayarı (ortak). */
+    var sheetsUrl by mutableStateOf("")
+        private set
+    var lastBackupAt by mutableStateOf(0L)
+        private set
+    var backupBusy by mutableStateOf(false)
+        private set
+    var backupMessage by mutableStateOf<String?>(null)
 
     /** Kurulum ekranındaki işlem sürüyor mu? */
     var busy by mutableStateOf(false)
@@ -233,7 +258,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Borç vadesi bildirimleri, İnşaat sekmesi açılmasa da kurulsun diye burada dinlenir.
         listeners += s.buildInstallments.addSnapshotListener { snap, _ ->
             if (snap != null) {
-                InstallmentReminders.apply(context, snap.documents.mapNotNull { PurchaseMapping.installmentFrom(it) })
+                installments = snap.documents.mapNotNull { PurchaseMapping.installmentFrom(it) }
+                InstallmentReminders.apply(context, installments)
+            }
+        }
+        listeners += s.recipes.addSnapshotListener { snap, _ ->
+            if (snap != null) {
+                recipes = snap.documents.mapNotNull { LifeMapping.recipeFrom(it) }.sortedBy { it.name.lowercase() }
+            }
+        }
+        listeners += s.mealPlan.addSnapshotListener { snap, _ ->
+            if (snap != null) meals = snap.documents.mapNotNull { LifeMapping.mealFrom(it) }.associateBy { it.id }
+        }
+        listeners += s.settings.document(SheetsBackup.DOC).addSnapshotListener { snap, _ ->
+            if (snap != null) {
+                sheetsUrl = snap.getString("url") ?: ""
+                lastBackupAt = snap.getLong("lastBackupAt") ?: 0L
             }
         }
         listeners += s.members.addSnapshotListener { snap, _ ->
@@ -269,6 +309,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         categories = emptyList()
         shopping = emptyList()
         members = emptyList()
+        installments = emptyList()
+        recipes = emptyList()
+        meals = emptyMap()
         memberId = ""
         familyCode = null
     }
@@ -289,14 +332,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteTask(task: Task) {
-        store?.tasks?.document(task.id)?.delete()
+        val s = store ?: return
+        s.tasks.document(task.id).delete()
+        Photos.deleteFor(s, listOf(task.id))
     }
 
     fun deleteDoneTasks() {
         val s = store ?: return
         val batch = s.batch()
-        tasks.filter { it.done }.forEach { batch.delete(s.tasks.document(it.id)) }
+        val done = tasks.filter { it.done }
+        done.forEach { batch.delete(s.tasks.document(it.id)) }
         batch.commit()
+        Photos.deleteFor(s, done.map { it.id })
     }
 
     // ---------- Kategoriler ----------
@@ -342,13 +389,117 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         batch.commit()
     }
 
+    /** Birden çok ürünü ekler; listede alınmamış olarak zaten bulunanları atlar. Eklenen sayısını döner. */
+    fun addShoppingItems(items: List<Pair<String, String>>): Int {
+        val s = store ?: return 0
+        val existing = shopping.filter { !it.bought }.map { it.name.lowercase() }.toMutableSet()
+        val batch = s.batch()
+        var added = 0
+        items.forEach { (name, qty) ->
+            val key = name.trim().lowercase()
+            if (key.isEmpty() || key in existing) return@forEach
+            existing += key
+            batch.set(
+                s.shopping.document(),
+                FamilyStore.itemMap(ShoppingItem(name = name.trim(), quantity = qty.trim(), addedBy = memberId)),
+            )
+            added++
+        }
+        if (added > 0) batch.commit()
+        return added
+    }
+
     fun deleteAllShoppingItems() {
         val s = store ?: return
         val batch = s.batch()
         shopping.forEach { batch.delete(s.shopping.document(it.id)) }
         batch.commit()
     }
+
+    // ---------- Tarifler ve yemek planı ----------
+
+    fun saveRecipe(r: Recipe) {
+        val s = store ?: return
+        if (r.id.isEmpty()) {
+            s.recipes.document().set(LifeMapping.recipeMap(r.copy(createdBy = memberId, createdAt = System.currentTimeMillis())))
+        } else {
+            s.recipes.document(r.id).set(LifeMapping.recipeMap(r))
+        }
+    }
+
+    fun deleteRecipe(r: Recipe) {
+        val s = store ?: return
+        val batch = s.batch()
+        batch.delete(s.recipes.document(r.id))
+        meals.values.filter { it.recipeId == r.id }.forEach { batch.delete(s.mealPlan.document(it.id)) }
+        batch.commit()
+    }
+
+    /** Örnek tarifleri ekler (aynı adla kayıtlı olanlar atlanır). */
+    fun addSampleRecipes(): Int {
+        val s = store ?: return 0
+        val have = recipes.map { it.name.lowercase() }.toSet()
+        val batch = s.batch()
+        var n = 0
+        SampleRecipes.filter { it.name.lowercase() !in have }.forEach {
+            batch.set(s.recipes.document(), LifeMapping.recipeMap(it.copy(createdBy = memberId, createdAt = System.currentTimeMillis())))
+            n++
+        }
+        if (n > 0) batch.commit()
+        return n
+    }
+
+    fun setMeal(day: Long, slot: MealSlot, recipeId: String?, text: String) {
+        val s = store ?: return
+        val entry = MealEntry(day = day, slot = slot, recipeId = recipeId, text = text.trim(), createdBy = memberId)
+        if (recipeId == null && entry.text.isEmpty()) {
+            s.mealPlan.document(entry.id).delete()
+        } else {
+            s.mealPlan.document(entry.id).set(LifeMapping.mealMap(entry))
+        }
+    }
+
+    fun recipe(id: String?): Recipe? = id?.let { rid -> recipes.firstOrNull { it.id == rid } }
+
+    fun mealTitle(m: MealEntry): String = recipe(m.recipeId)?.name ?: m.text
+
+    /** Verilen günlerdeki planlı yemeklerin malzemelerini alışveriş listesine ekler. */
+    fun addMealIngredientsToShopping(days: List<Long>): Int {
+        val ids = days.flatMap { d -> MealSlot.entries.map { mealId(d, it) } }.toSet()
+        val lines = meals.values.filter { it.id in ids }.mapNotNull { recipe(it.recipeId) }
+            .flatMap { it.ingredients }
+            .map { splitQuantity(it) }
+            .filter { (name, _) -> name.lowercase() !in PantryStaples }
+        return addShoppingItems(lines)
+    }
+
+    // ---------- Google Sheets yedeği ----------
+
+    fun saveSheetsUrl(url: String) {
+        store?.settings?.document(SheetsBackup.DOC)?.set(mapOf("url" to url.trim()), com.google.firebase.firestore.SetOptions.merge())
+    }
+
+    fun backupNow() {
+        val s = store ?: return
+        val code = familyCode ?: return
+        if (sheetsUrl.isBlank() || backupBusy) return
+        backupBusy = true
+        backupMessage = null
+        viewModelScope.launch {
+            backupMessage = try {
+                SheetsBackup.run(s, code, sheetsUrl)
+                "Yedek alındı."
+            } catch (e: Exception) {
+                "Yedek alınamadı: ${e.message}"
+            } finally {
+                backupBusy = false
+            }
+        }
+    }
 }
+
+/** Alışveriş listesine eklenmeyen, evde hep bulunan malzemeler. */
+private val PantryStaples = setOf("tuz", "su", "sıcak su", "karabiber")
 
 private val dateTimeFormat = SimpleDateFormat("d MMMM yyyy EEEE, HH:mm", Locale.forLanguageTag("tr-TR"))
 

@@ -18,6 +18,7 @@ import com.yapilacaklar.app.data.PurchaseMapping
 import com.yapilacaklar.app.data.PurchaseStatus
 import com.yapilacaklar.app.data.Quote
 import com.yapilacaklar.app.data.purchaseStatus
+import com.yapilacaklar.app.sync.Photos
 
 /** İnşaat sekmesinin verileri: kalemler ve teklifler (ortak listede). */
 class BuildViewModel : ViewModel() {
@@ -123,6 +124,7 @@ class BuildViewModel : ViewModel() {
         purchases.filter { it.itemId == item.id }.forEach { p -> addPurchaseDeletes(batch, s, p) }
         batch.delete(s.buildItems.document(item.id))
         batch.commit()
+        Photos.deleteFor(s, listOf(item.id) + purchases.filter { it.itemId == item.id }.map { it.id })
     }
 
     fun itemName(itemId: String): String = items.firstOrNull { it.id == itemId }?.name ?: "?"
@@ -158,6 +160,7 @@ class BuildViewModel : ViewModel() {
         val batch = s.batch()
         addPurchaseDeletes(batch, s, p)
         batch.commit()
+        Photos.deleteFor(s, listOf(p.id))
     }
 
     private fun addPurchaseDeletes(batch: WriteBatch, s: FamilyStore, p: Purchase) {

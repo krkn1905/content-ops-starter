@@ -78,6 +78,7 @@ import com.yapilacaklar.app.data.parseNumber
 import com.yapilacaklar.app.data.splitInstallments
 import com.yapilacaklar.app.data.startOfDay
 import com.yapilacaklar.app.ui.AppViewModel
+import com.yapilacaklar.app.ui.PhotoStrip
 import java.util.Calendar
 
 internal val BuildBrown = Color(0xFF6D4C41)
@@ -408,6 +409,8 @@ internal fun PurchaseDetail(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),
                         )
+                        Spacer(Modifier.size(8.dp))
+                        PhotoStrip(appVm.familyCode, appVm.memberId, purchase.id, "Fatura / irsaliye fotoğrafları")
                     }
                 }
             }

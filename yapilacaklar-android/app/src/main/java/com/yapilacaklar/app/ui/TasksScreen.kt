@@ -51,13 +51,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -67,6 +72,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import com.yapilacaklar.app.AppLaunch
+import com.yapilacaklar.app.R
+import com.yapilacaklar.app.data.VoiceParser
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
@@ -89,6 +98,22 @@ fun TasksScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
     var creating by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<Task?>(null) }
+    var view by rememberSaveable { mutableIntStateOf(0) }
+    var prefill by remember { mutableStateOf<Task?>(null) }
+    var handledLaunch by rememberSaveable { mutableIntStateOf(0) }
+    val voice = rememberVoiceInput("Ne yapılacak? Örn. \"yarın saat 3'te annemi ara\"") { text ->
+        val v = VoiceParser.parse(text)
+        prefill = Task(title = v.title, dueAt = v.dueAt)
+        creating = true
+    }
+    // Widget'taki "+" düğmesi
+    LaunchedEffect(AppLaunch.newTaskRequest) {
+        if (AppLaunch.newTaskRequest > handledLaunch) {
+            handledLaunch = AppLaunch.newTaskRequest
+            prefill = null
+            creating = true
+        }
+    }
 
     if (filter != null && filter != NO_CATEGORY && vm.categories.none { it.id == filter }) filter = null
 
@@ -141,12 +166,31 @@ fun TasksScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { creating = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Yeni iş ekle")
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                SmallFloatingActionButton(onClick = voice) {
+                    Icon(painterResource(R.drawable.ic_mic), contentDescription = "Sesle iş ekle")
+                }
+                Spacer(Modifier.size(12.dp))
+                FloatingActionButton(onClick = { prefill = null; creating = true }) {
+                    Icon(Icons.Filled.Add, contentDescription = "Yeni iş ekle")
+                }
             }
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
+            TabRow(selectedTabIndex = view) {
+                Tab(selected = view == 0, onClick = { view = 0 }, text = { Text("Bugün") })
+                Tab(selected = view == 1, onClick = { view = 1 }, text = { Text("Tüm işler") })
+            }
+            if (view == 0) {
+                TodayView(
+                    vm = vm,
+                    onlyMine = onlyMine,
+                    onEdit = { editing = it },
+                    onDelete = { toDelete = it },
+                )
+                return@Column
+            }
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -203,15 +247,18 @@ fun TasksScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
     if (creating || editing != null) {
         TaskDialog(
             initial = editing,
+            prefill = prefill,
+            familyCode = vm.familyCode,
             categories = vm.categories,
             members = vm.members,
             myId = vm.memberId,
             defaultCategoryId = filter?.takeIf { it != NO_CATEGORY },
-            onDismiss = { creating = false; editing = null },
+            onDismiss = { creating = false; editing = null; prefill = null },
             onSave = { task ->
                 vm.saveTask(task)
                 creating = false
                 editing = null
+                prefill = null
             },
         )
     }
@@ -240,7 +287,7 @@ fun ColorDot(color: Long, size: Int = 12) {
 }
 
 @Composable
-private fun TaskCard(
+internal fun TaskCard(
     task: Task,
     category: Category?,
     assigneeName: String,
@@ -352,6 +399,8 @@ private fun TaskCard(
 @Composable
 private fun TaskDialog(
     initial: Task?,
+    prefill: Task?,
+    familyCode: String?,
     categories: List<Category>,
     members: List<Member>,
     myId: String,
@@ -363,9 +412,9 @@ private fun TaskDialog(
     val calendarPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { }
-    var title by rememberSaveable { mutableStateOf(initial?.title ?: "") }
+    var title by rememberSaveable { mutableStateOf(initial?.title ?: prefill?.title ?: "") }
     var note by rememberSaveable { mutableStateOf(initial?.note ?: "") }
-    var dueAt by rememberSaveable { mutableStateOf(initial?.dueAt) }
+    var dueAt by rememberSaveable { mutableStateOf(initial?.dueAt ?: prefill?.dueAt) }
     var categoryId by rememberSaveable { mutableStateOf(initial?.categoryId ?: defaultCategoryId) }
     var remind by rememberSaveable { mutableStateOf(initial?.remind ?: true) }
     var addToCalendar by rememberSaveable { mutableStateOf(initial?.addToCalendar ?: false) }
@@ -492,6 +541,17 @@ private fun TaskDialog(
                             leadingIcon = { ColorDot(cat.color) },
                         )
                     }
+                }
+
+                Spacer(Modifier.size(12.dp))
+                if (initial != null && initial.id.isNotEmpty()) {
+                    PhotoStrip(familyCode, myId, initial.id)
+                } else {
+                    Text(
+                        "Fotoğraf eklemek için işi kaydedip yeniden açın.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         },

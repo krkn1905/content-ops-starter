@@ -1,16 +1,26 @@
 # Ajanda+ – Bekleyen planlar
 
-Sonraki güncellemede birlikte ele alınacak istekler. Son güncelleme: 11 Aralık 2026 (uygulama sürümü 5.0).
+Sonraki güncellemede birlikte ele alınacak istekler. Son güncelleme: 11 Aralık 2026 (uygulama sürümü 7.0).
 
-## Kullanıcının not aldırdığı iyileştirmeler
+## Sürüm 7.0'da yapılanlar
 
-- [ ] **Ana sayfa (bugün ekranı):** Bugünkü işler, yaklaşan ödemeler ve faturalar tek bakışta.
-- [ ] **Telefon ana ekranına widget:** Uygulamayı açmadan bugünün işleri.
-- [ ] **Sesle ekleme:** "Yarın 10'da kombiyi kontrol ettir" deyince tarihli iş oluşur.
-- [ ] **Fotoğraf ekleme:** İşlere, tekliflere, faturalara fotoğraf.
-  Not: Fotoğrafların eşle ortak olması için Firebase Storage gerekir; bu da projeyi
-  Blaze (kredi kartı tanımlı) plana geçirmeyi gerektirebilir. Aile kullanımında maliyet
-  büyük ihtimalle sıfır kalır.
+- [x] **Bugün ekranı:** İşler sekmesinde "Bugün": gecikenler, bugünkü ve yarınki işler,
+  7 gün içindeki borç ödemeleri, bugünün yemekleri, alışveriş sayısı.
+- [x] **Ana ekran widget'ı:** "Ajanda+ Bugün"; bugünkü ve geciken işler, "+" ile yeni iş.
+- [x] **Sesle ekleme:** İşlerde mikrofon ("yarın saat 3'te annemi ara" → tarihli iş);
+  alışverişte mikrofon ("2 kilo domates, ekmek ve süt" → üç ürün).
+- [x] **Fotoğraf ekleme:** İşlere, inşaat kalemlerine ve satın almalara (fatura/irsaliye).
+  Firebase Storage (ücretli plan) yerine küçültülmüş fotoğraflar Firestore'da tutuluyor.
+- [x] **İnşaat özeti:** İnşaat → Özet: harcanan, ödenen, kalan borç, tahmini toplam maliyet,
+  kategori / ödeme şekli / firma dağılımı, aylara göre borç ödemeleri.
+- [x] **Google Sheets yedeği:** Apps Script köprüsü (google-sheets-yedek.gs), günde bir
+  otomatik + "Şimdi yedekle". Tüm modüller yedekleniyor. Tek yönlü yedek.
+- [x] **Yemek planı:** Alışveriş → Yemek planı / Tarifler. Haftalık öğle/akşam, ortak
+  tarifler, 14 hazır örnek tarif, malzemeleri tek dokunuşla alışveriş listesine ekleme.
+
+Sonraya kalanlar:
+- Yemek planında kişi sayısına göre ölçekleme, tarif sitesinden "Paylaş → Ajanda+" ile alma.
+- İnşaat özetinde bütçe tanımlama ve bütçe aşımı uyarısı.
 
 ## Kıymetli maden portföyü – v6'da yapıldı
 
@@ -22,24 +32,6 @@ Açık kalanlar:
 - VakıfBank ve Dünya Katılım fiyatları otomatik alınamıyor (bankaların iç API'si,
   token gerektiriyor); şimdilik elle giriliyor. Resmi/herkese açık bir kaynak bulunursa otomatikleşebilir.
 - Gümüş için otomatik fiyat kaynağı yok.
-
-## İnşaat modülünde kalan aşamalar
-
-- [x] 1. Kalemler ve teklifler (sürüm 3.0)
-- [x] 2. Satın alma, ödemeler, borç vadeleri ve bildirimleri (sürüm 4.0)
-- [ ] 3. Özet ekranı: toplam harcama, ödenen, kalan borç, yaklaşan ödemeler, kategori dağılımı, isteğe bağlı bütçe
-- [ ] 4. Google Sheets yedeği: Apps Script köprüsü; her değişiklik kullanıcının tablosuna yazılır
-  (sayfalar: Kalemler, Teklifler, Satın Almalar, Ödemeler, Borç Taksitleri). Tek yönlü yedek.
-  Yeni eklenen özelliklerin de yedeklenmesi bu aşamada birlikte kurulmalı.
-
-## Konuşulan, karar bekleyen
-
-- [ ] **Yemek planı:** Haftalık menü (öğle/akşam), tarifler, malzemeleri tek dokunuşla
-  alışveriş listesine ekleme (aynı malzemeler birleştirilir, kişi sayısına göre ölçeklenir).
-  Tarif kaynakları için önerilen: (1) kullanıcının kendi tarifleri, (2) uygulamayla gelen
-  40–50 hazır Türk yemeği tarifi, (3) tarif sitesinden "Paylaş → Ajanda+" ile alma.
-  (4) Yapay zekâ önerisi isteğe bağlı, sonra; API anahtarı ve küçük kullanım ücreti gerekir.
-  Kullanıcı henüz hangi kaynakları istediğini söylemedi.
 
 ## Önerilen diğer fikirler (henüz seçilmedi)
 
