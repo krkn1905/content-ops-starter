@@ -1,4 +1,4 @@
-name: Yapılacaklar Android APK
+name: Ajanda+ Android APK
 
 on:
   push:
@@ -45,5 +45,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Yapilacaklar-apk
+          name: Ajanda-apk
           path: yapilacaklar-android/app/build/outputs/apk/release/*.apk

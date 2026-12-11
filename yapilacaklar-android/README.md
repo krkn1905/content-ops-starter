@@ -1,4 +1,4 @@
-# Yapılacaklar – Android uygulaması
+# Ajanda+ – Android uygulaması
 
 Unutulan işleri hatırlatan, eşinizle **ortak** kullanılan bir yapılacaklar ve alışveriş listesi uygulaması.
 Listeler Firebase Firestore üzerinden eşitlenir: birinizin eklediğini diğeri birkaç saniye içinde görür.

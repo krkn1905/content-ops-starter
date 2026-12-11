@@ -106,7 +106,7 @@ fun SettingsScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
                     )
                     Spacer(Modifier.size(8.dp))
                     OutlinedButton(onClick = {
-                        shareText(context, "Yapılacaklar uygulamasında ortak listemize katılmak için kod: $code")
+                        shareText(context, "Ajanda+ uygulamasında ortak listemize katılmak için kod: $code")
                     }) {
                         Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
