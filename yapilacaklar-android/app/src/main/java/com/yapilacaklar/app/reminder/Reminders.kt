@@ -22,6 +22,7 @@ import com.yapilacaklar.app.sync.SyncWorker
 object ReminderScheduler {
     const val CHANNEL_ID = "hatirlatmalar"
     const val CHANNEL_NEW = "yeni_isler"
+    const val CHANNEL_PRICE = "fiyat_alarmi"
     const val EXTRA_KIND = "kind"
     private const val EXTRA_TITLE = "title"
     private const val EXTRA_NOTE = "note"
@@ -36,6 +37,10 @@ object ReminderScheduler {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_NEW, "Yeni işler", NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = "Size yeni bir iş verildiğinde bildirim gösterir" }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_PRICE, "Fiyat alarmları", NotificationManager.IMPORTANCE_HIGH)
+                .apply { description = "Altın/gümüş fiyatı belirlediğiniz seviyeye gelince haber verir" }
         )
     }
 
@@ -99,7 +104,7 @@ object ReminderScheduler {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(
-                if (channel == CHANNEL_ID) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT
+                if (channel == CHANNEL_ID || channel == CHANNEL_PRICE) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT
             )
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)

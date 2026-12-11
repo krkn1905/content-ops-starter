@@ -55,7 +55,7 @@ import com.yapilacaklar.app.data.Prefs
 import com.yapilacaklar.app.sync.CalendarSync
 
 @Composable
-fun SettingsScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
+fun SettingsScreen(vm: AppViewModel, modifier: Modifier = Modifier, onOpenCategories: () -> Unit = {}) {
     val context = LocalContext.current
     val code = FamilyStore.formatCode(vm.familyCode ?: "")
     var renaming by remember { mutableStateOf(false) }
@@ -130,6 +130,20 @@ fun SettingsScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
                             }
                         }
                     }
+                }
+            }
+
+            // ---- Kategoriler ----
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("İş kategorileri", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "İşleri gruplamak için kullanılan kategorileri ekleyin, düzenleyin ya da silin.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.size(8.dp))
+                    OutlinedButton(onClick = onOpenCategories) { Text("Kategorileri düzenle") }
                 }
             }
 

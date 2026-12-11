@@ -12,7 +12,9 @@ service cloud.firestore {
           && collection in ['members', 'categories', 'tasks', 'shopping',
                             // İnşaat takibi
                             'buildItems', 'buildQuotes', 'buildPurchases',
-                            'buildPayments', 'buildInstallments', 'buildSettings'];
+                            'buildPayments', 'buildInstallments', 'buildSettings',
+                            // Altın / gümüş portföyü
+                            'metalTxns', 'metalPrices', 'priceAlarms'];
       }
     }
   }

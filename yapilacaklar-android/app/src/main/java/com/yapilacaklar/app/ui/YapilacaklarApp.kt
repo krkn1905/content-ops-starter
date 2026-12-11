@@ -8,12 +8,12 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.activity.compose.BackHandler
+import com.yapilacaklar.app.ui.altin.GoldScreen
 import com.yapilacaklar.app.ui.insaat.BuildScreen
 
 private val AppColors = lightColorScheme(
@@ -56,6 +58,7 @@ fun YapilacaklarApp(vm: AppViewModel = viewModel()) {
         }
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.resync() }
         var tab by rememberSaveable { mutableIntStateOf(0) }
+        var showCategories by rememberSaveable { mutableStateOf(false) }
         Scaffold(
             bottomBar = {
                 NavigationBar {
@@ -80,8 +83,8 @@ fun YapilacaklarApp(vm: AppViewModel = viewModel()) {
                     NavigationBarItem(
                         selected = tab == 3,
                         onClick = { tab = 3 },
-                        icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
-                        label = { Text("Kategori", maxLines = 1) },
+                        icon = { Icon(Icons.Filled.Star, contentDescription = null) },
+                        label = { Text("Altın", maxLines = 1) },
                     )
                     NavigationBarItem(
                         selected = tab == 4,
@@ -97,8 +100,13 @@ fun YapilacaklarApp(vm: AppViewModel = viewModel()) {
                 0 -> TasksScreen(vm, modifier)
                 1 -> ShoppingScreen(vm, modifier)
                 2 -> BuildScreen(vm, modifier)
-                3 -> CategoriesScreen(vm, modifier)
-                else -> SettingsScreen(vm, modifier)
+                3 -> GoldScreen(vm, modifier)
+                else -> if (showCategories) {
+                    BackHandler { showCategories = false }
+                    CategoriesScreen(vm, modifier, onBack = { showCategories = false })
+                } else {
+                    SettingsScreen(vm, modifier, onOpenCategories = { showCategories = true })
+                }
             }
         }
         ExactAlarmPrompt()

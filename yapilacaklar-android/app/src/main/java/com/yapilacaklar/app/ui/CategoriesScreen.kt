@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -54,7 +55,7 @@ import com.yapilacaklar.app.data.Category
 import com.yapilacaklar.app.data.CategoryColors
 
 @Composable
-fun CategoriesScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
+fun CategoriesScreen(vm: AppViewModel, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
     var creating by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Category?>(null) }
     var toDelete by remember { mutableStateOf<Category?>(null) }
@@ -64,9 +65,17 @@ fun CategoriesScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
         topBar = {
             TopAppBar(
                 title = { Text("Kategoriler") },
+                navigationIcon = {
+                    if (onBack != null) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             )
         },

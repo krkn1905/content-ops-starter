@@ -75,6 +75,11 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             val installments = store.buildInstallments.get().await().documents
                 .mapNotNull { PurchaseMapping.installmentFrom(it) }
             InstallmentReminders.apply(applicationContext, installments)
+            try {
+                MetalPrices.checkAlarms(applicationContext, store)
+            } catch (e: Exception) {
+                // Fiyat alarmları okunamadı (ör. kurallar güncellenmedi); diğer işleri etkilemesin.
+            }
             Result.success()
         } catch (e: Exception) {
             Result.retry()

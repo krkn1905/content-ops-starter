@@ -19,6 +19,8 @@ import java.security.SecureRandom
  * families/{kod}/buildQuotes/{id}  – kalemlere verilen fiyat teklifleri
  * families/{kod}/buildPurchases/{id}, buildPayments/{id}, buildInstallments/{id}
  *                                  – satın almalar, ödemeler, borç vadeleri
+ * families/{kod}/metalTxns/{id}, metalPrices/{key}, priceAlarms/{id}
+ *                                  – altın/gümüş alış-satışları, banka fiyatları, fiyat alarmları
  *
  * Firestore telefonda bir kopya tutar; internet yokken de okunur/yazılır,
  * bağlantı gelince eşitlenir.
@@ -35,6 +37,9 @@ class FamilyStore(val code: String) {
     val buildPurchases = family.collection("buildPurchases")
     val buildPayments = family.collection("buildPayments")
     val buildInstallments = family.collection("buildInstallments")
+    val metalTxns = family.collection("metalTxns")
+    val metalPrices = family.collection("metalPrices")
+    val priceAlarms = family.collection("priceAlarms")
 
     fun batch() = db.batch()
 
