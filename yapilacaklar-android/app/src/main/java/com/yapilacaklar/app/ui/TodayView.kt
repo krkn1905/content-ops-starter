@@ -23,6 +23,7 @@ import com.yapilacaklar.app.data.Task
 import com.yapilacaklar.app.data.formatMoney
 import com.yapilacaklar.app.data.mealId
 import com.yapilacaklar.app.data.startOfDay
+import com.yapilacaklar.app.ui.oyun.DailyGamesSummary
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -32,7 +33,7 @@ private val shortDay = SimpleDateFormat("d MMM EEE", Locale.forLanguageTag("tr-T
 
 /** Günün özeti: geciken ve bugünkü işler, yaklaşan ödemeler, bugünün yemekleri, alışveriş. */
 @Composable
-fun TodayView(vm: AppViewModel, onlyMine: Boolean, onEdit: (Task) -> Unit, onDelete: (Task) -> Unit) {
+fun TodayView(vm: AppViewModel, onlyMine: Boolean, onEdit: (Task) -> Unit, onDelete: (Task) -> Unit, onOpenGames: () -> Unit) {
     val now = System.currentTimeMillis()
     val today = startOfDay(now)
     val tomorrow = today + DAY_MS
@@ -74,6 +75,8 @@ fun TodayView(vm: AppViewModel, onlyMine: Boolean, onEdit: (Task) -> Unit, onDel
                 }
             }
         }
+
+        item { DailyGamesSummary(vm, onOpenGames) }
 
         if (overdue.isNotEmpty()) {
             item { Section("Gecikenler", MaterialTheme.colorScheme.error) }

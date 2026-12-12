@@ -55,7 +55,7 @@ import com.yapilacaklar.app.data.Prefs
 import com.yapilacaklar.app.sync.CalendarSync
 
 @Composable
-fun SettingsScreen(vm: AppViewModel, modifier: Modifier = Modifier, onOpenCategories: () -> Unit = {}) {
+fun SettingsScreen(vm: AppViewModel, modifier: Modifier = Modifier, onOpenCategories: () -> Unit = {}, onOpenGames: () -> Unit = {}) {
     val context = LocalContext.current
     val code = FamilyStore.formatCode(vm.familyCode ?: "")
     var renaming by remember { mutableStateOf(false) }
@@ -135,6 +135,20 @@ fun SettingsScreen(vm: AppViewModel, modifier: Modifier = Modifier, onOpenCatego
 
             // ---- Google Sheets yedeği ----
             SheetsBackupCard(vm)
+
+            // ---- Bulmacalar ----
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Bulmacalar", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Taçlar, İz, Güneş–Ay ve Mini Sudoku. Her gün yeni bulmaca; eşinizle süreleri karşılaştırın.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.size(8.dp))
+                    OutlinedButton(onClick = onOpenGames) { Text("Bulmacaları aç") }
+                }
+            }
 
             // ---- Kategoriler ----
             Card(Modifier.fillMaxWidth()) {

@@ -16,7 +16,9 @@ service cloud.firestore {
                             // Altın / gümüş portföyü
                             'metalTxns', 'metalPrices', 'priceAlarms',
                             // Yemek planı, fotoğraflar, ortak ayarlar
-                            'recipes', 'mealPlan', 'photos', 'settings'];
+                            'recipes', 'mealPlan', 'photos', 'settings',
+                            // Bulmacalar
+                            'gameResults'];
       }
     }
   }

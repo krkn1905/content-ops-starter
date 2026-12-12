@@ -24,6 +24,7 @@ import java.security.SecureRandom
  * families/{kod}/recipes/{id}, mealPlan/{gün_öğün} – tarifler ve yemek planı
  * families/{kod}/photos/{id}       – işlere / inşaat kayıtlarına eklenen fotoğraflar
  * families/{kod}/settings/{ad}     – ortak ayarlar (ör. Google Sheets yedeği)
+ * families/{kod}/gameResults/{gün_oyun_üye} – bulmaca sonuçları (eşle karşılaştırma)
  *
  * Firestore telefonda bir kopya tutar; internet yokken de okunur/yazılır,
  * bağlantı gelince eşitlenir.
@@ -47,6 +48,7 @@ class FamilyStore(val code: String) {
     val mealPlan = family.collection("mealPlan")
     val photos = family.collection("photos")
     val settings = family.collection("settings")
+    val gameResults = family.collection("gameResults")
 
     fun batch() = db.batch()
 

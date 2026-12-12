@@ -90,7 +90,7 @@ import java.util.Calendar
 private const val NO_CATEGORY = "__kategorisiz__"
 
 @Composable
-fun TasksScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
+fun TasksScreen(vm: AppViewModel, modifier: Modifier = Modifier, onOpenGames: () -> Unit = {}) {
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var showDone by rememberSaveable { mutableStateOf(true) }
     var onlyMine by rememberSaveable { mutableStateOf(false) }
@@ -188,6 +188,7 @@ fun TasksScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
                     onlyMine = onlyMine,
                     onEdit = { editing = it },
                     onDelete = { toDelete = it },
+                    onOpenGames = onOpenGames,
                 )
                 return@Column
             }

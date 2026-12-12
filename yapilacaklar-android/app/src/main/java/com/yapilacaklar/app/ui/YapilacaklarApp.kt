@@ -39,6 +39,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.compose.BackHandler
 import com.yapilacaklar.app.AppLaunch
 import com.yapilacaklar.app.ui.altin.GoldScreen
+import com.yapilacaklar.app.ui.oyun.GamesScreen
 import com.yapilacaklar.app.ui.insaat.BuildScreen
 
 private val AppColors = lightColorScheme(
@@ -61,38 +62,39 @@ fun YapilacaklarApp(vm: AppViewModel = viewModel()) {
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.resync() }
         var tab by rememberSaveable { mutableIntStateOf(0) }
         var showCategories by rememberSaveable { mutableStateOf(false) }
+        var showGames by rememberSaveable { mutableStateOf(false) }
         // Widget'tan "yeni iş" istenince İşler sekmesine geç.
         LaunchedEffect(AppLaunch.newTaskRequest) { if (AppLaunch.newTaskRequest > 0) tab = 0 }
         Scaffold(
             bottomBar = {
                 NavigationBar {
                     NavigationBarItem(
-                        selected = tab == 0,
-                        onClick = { tab = 0 },
+                        selected = !showGames && tab == 0,
+                        onClick = { tab = 0; showGames = false },
                         icon = { Icon(Icons.Filled.Check, contentDescription = null) },
                         label = { Text("İşler", maxLines = 1) },
                     )
                     NavigationBarItem(
-                        selected = tab == 1,
-                        onClick = { tab = 1 },
+                        selected = !showGames && tab == 1,
+                        onClick = { tab = 1; showGames = false },
                         icon = { Icon(Icons.Filled.ShoppingCart, contentDescription = null) },
                         label = { Text("Alışveriş", maxLines = 1) },
                     )
                     NavigationBarItem(
-                        selected = tab == 2,
-                        onClick = { tab = 2 },
+                        selected = !showGames && tab == 2,
+                        onClick = { tab = 2; showGames = false },
                         icon = { Icon(Icons.Filled.Home, contentDescription = null) },
                         label = { Text("İnşaat", maxLines = 1) },
                     )
                     NavigationBarItem(
-                        selected = tab == 3,
-                        onClick = { tab = 3 },
+                        selected = !showGames && tab == 3,
+                        onClick = { tab = 3; showGames = false },
                         icon = { Icon(Icons.Filled.Star, contentDescription = null) },
                         label = { Text("Altın", maxLines = 1) },
                     )
                     NavigationBarItem(
-                        selected = tab == 4,
-                        onClick = { tab = 4 },
+                        selected = !showGames && tab == 4,
+                        onClick = { tab = 4; showGames = false },
                         icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                         label = { Text("Ayarlar", maxLines = 1) },
                     )
@@ -100,8 +102,12 @@ fun YapilacaklarApp(vm: AppViewModel = viewModel()) {
             },
         ) { padding ->
             val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
+            if (showGames) {
+                GamesScreen(vm, modifier, onBack = { showGames = false })
+                return@Scaffold
+            }
             when (tab) {
-                0 -> TasksScreen(vm, modifier)
+                0 -> TasksScreen(vm, modifier, onOpenGames = { showGames = true })
                 1 -> ShoppingScreen(vm, modifier)
                 2 -> BuildScreen(vm, modifier)
                 3 -> GoldScreen(vm, modifier)
@@ -109,7 +115,7 @@ fun YapilacaklarApp(vm: AppViewModel = viewModel()) {
                     BackHandler { showCategories = false }
                     CategoriesScreen(vm, modifier, onBack = { showCategories = false })
                 } else {
-                    SettingsScreen(vm, modifier, onOpenCategories = { showCategories = true })
+                    SettingsScreen(vm, modifier, onOpenCategories = { showCategories = true }, onOpenGames = { showGames = true })
                 }
             }
         }

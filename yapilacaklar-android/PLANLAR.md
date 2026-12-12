@@ -1,6 +1,6 @@
 # Ajanda+ – Bekleyen planlar
 
-Sonraki güncellemede birlikte ele alınacak istekler. Son güncelleme: 11 Aralık 2026 (uygulama sürümü 7.0).
+Sonraki güncellemede birlikte ele alınacak istekler. Son güncelleme: 12 Aralık 2026 (uygulama sürümü 8.0).
 
 ## Sürüm 7.0'da yapılanlar
 
@@ -21,6 +21,14 @@ Sonraki güncellemede birlikte ele alınacak istekler. Son güncelleme: 11 Aral�
 Sonraya kalanlar:
 - Yemek planında kişi sayısına göre ölçekleme, tarif sitesinden "Paylaş → Ajanda+" ile alma.
 - İnşaat özetinde bütçe tanımlama ve bütçe aşımı uyarısı.
+
+## Sürüm 8.0: Bulmacalar
+
+- [x] Taçlar (her satır/sütun/renkte bir taç), İz (sayıları sırayla birleştiren tek çizgi),
+  Güneş–Ay (eşit güneş/ay, üçü yan yana olmaz, =/× ipuçları), Mini Sudoku (6×6).
+- [x] Günün bulmacası (iki eşte aynı), süre ve ipucu karşılaştırması, seri sayacı, serbest oyun.
+- Giriş: Bugün ekranındaki "Günün bulmacaları" kartı ve Ayarlar → Bulmacalar.
+- Sonraya: zorluk seçimi (Taçlar 8×8, Sudoku daha az ipucu), haftalık skor tablosu.
 
 ## Kıymetli maden portföyü – v6'da yapıldı
 
