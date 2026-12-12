@@ -64,18 +64,21 @@ private val GameColor = Color(0xFF00796B)
 
 private val rules = mapOf(
     GameKind.CROWNS to "Her satıra, her sütuna ve her renkli bölgeye tam bir taç koyun. Taçlar birbirine çapraz da dahil değemez.\n" +
-        "Bir kez dokunun: × (taç olamaz notu). İki kez: taç. Üç kez: temizle.",
+        "Bir kez dokunun: × (taç olamaz notu). İki kez: taç. Üç kez: temizle.\n" +
+        "Parmağınızı bir satır ya da sütun boyunca kaydırırsanız geçtiğiniz boş karelerin hepsine × konur.",
     GameKind.TRAIL to "1'den başlayıp parmağınızı kaldırmadan sayıları sırayla birleştirin. Çizgi her kareden bir kez geçmeli ve en büyük sayıda bitmeli.\n" +
         "Geri almak için çizginin üstünde geri gidin ya da çizginin bir noktasına dokunun.",
     GameKind.SUNMOON to "Her kareye güneş ya da ay koyun. Her satır ve sütunda 3 güneş 3 ay olmalı; aynı simgeden üçü yan yana gelemez.\n" +
         "= işaretli kareler aynı, × işaretliler farklı olmalı. Dokundukça güneş → ay → boş.",
     GameKind.SUDOKU to "Her satıra, sütuna ve kalın çizgili 2×3 kutuya 1'den 6'ya kadar rakamları birer kez yazın.\n" +
-        "Bir kareye dokunup alttaki rakamlardan seçin.",
+        "Bir kareye dokunup alttaki rakamlardan seçin. Bütün kutulara yerleşen rakamın tuşu sönük görünür.",
+    GameKind.SUDOKU9 to "Her satıra, sütuna ve kalın çizgili 3×3 kutuya 1'den 9'a kadar rakamları birer kez yazın.\n" +
+        "Bir kareye dokunup alttaki rakamlardan seçin. Bütün kutulara yerleşen rakamın tuşu sönük görünür.",
 )
 
 /** Oyunlar: günün bulmacaları, eşle karşılaştırma ve serbest oyun. */
 @Composable
-fun GamesScreen(appVm: AppViewModel, modifier: Modifier, onBack: () -> Unit) {
+fun GamesScreen(appVm: AppViewModel, modifier: Modifier) {
     val vm: GamesViewModel = viewModel()
     LaunchedEffect(appVm.familyCode, appVm.memberId) { vm.attach(appVm.familyCode, appVm.memberId) }
     var playing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -98,15 +101,11 @@ fun GamesScreen(appVm: AppViewModel, modifier: Modifier, onBack: () -> Unit) {
         return
     }
 
-    BackHandler(onBack = onBack)
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
                 title = { Text("Bulmacalar") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri") }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = GameColor,
                     titleContentColor = Color.White,
@@ -186,6 +185,7 @@ private fun GamePlay(
             GameKind.TRAIL -> TrailPuzzle.generate(seed)
             GameKind.SUNMOON -> SunMoonPuzzle.generate(seed)
             GameKind.SUDOKU -> SudokuPuzzle.generate(seed)
+            GameKind.SUDOKU9 -> SudokuPuzzle.generate(seed, 9)
         }
     }
     var seconds by remember(seed) { mutableIntStateOf(0) }

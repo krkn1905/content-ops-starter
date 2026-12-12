@@ -12,7 +12,8 @@ enum class GameKind(val key: String, val title: String, val tagline: String) {
     CROWNS("taclar", "Taçlar", "Her satır, sütun ve renkte bir taç"),
     TRAIL("iz", "İz", "Sayıları sırayla birleştir, tüm kareleri doldur"),
     SUNMOON("gunesay", "Güneş–Ay", "Eşit güneş ve ay, üç tane yan yana olmaz"),
-    SUDOKU("sudoku", "Mini Sudoku", "6×6, her satır, sütun ve kutuda 1–6");
+    SUDOKU("sudoku", "Mini Sudoku", "6×6, her satır, sütun ve kutuda 1–6"),
+    SUDOKU9("sudoku9", "Sudoku", "Klasik 9×9, her satır, sütun ve kutuda 1–9");
 
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }
@@ -377,16 +378,22 @@ class SunMoonPuzzle(val n: Int, val givens: IntArray, val clues: List<EdgeClue>,
 }
 
 // =====================================================================
-// Mini Sudoku: 6×6, kutular 2 satır × 3 sütun.
+// Sudoku: 6×6 (kutular 2×3) ya da 9×9 (kutular 3×3).
 // =====================================================================
 
-class SudokuPuzzle(val givens: IntArray, val solution: IntArray) {
-    val n = 6
+class SudokuPuzzle(val size: Int, val givens: IntArray, val solution: IntArray) {
+    val boxRows = if (size == 6) 2 else 3
+    val boxCols = 3
+    val units: List<List<Int>> = unitsFor(size)
+    /** Kutular (units listesinin sonundaki [size] eleman). */
+    val boxes: List<List<Int>> get() = units.takeLast(size)
+
+    fun box(cell: Int): Int = (cell / size) / boxRows * (size / boxCols) + (cell % size) / boxCols
 
     fun conflicts(grid: IntArray): Set<Int> {
         val bad = mutableSetOf<Int>()
         for (unit in units) {
-            for (v in 1..6) {
+            for (v in 1..size) {
                 val cells = unit.filter { grid[it] == v }
                 if (cells.size > 1) bad += cells
             }
@@ -394,62 +401,81 @@ class SudokuPuzzle(val givens: IntArray, val solution: IntArray) {
         return bad
     }
 
+    /** Rakam bütün kutulara yerleşmiş mi (tuş takımında pasif gösterilir)? */
+    fun isComplete(grid: IntArray, v: Int): Boolean = boxes.all { box -> box.any { grid[it] == v } }
+
     fun isSolved(grid: IntArray) = grid.none { it == 0 } && conflicts(grid).isEmpty()
 
     companion object {
-        val units: List<List<Int>> = buildList {
-            for (r in 0 until 6) add((0 until 6).map { r * 6 + it })
-            for (c in 0 until 6) add((0 until 6).map { it * 6 + c })
-            for (br in 0 until 3) for (bc in 0 until 2) {
-                add(buildList { for (r in 0 until 2) for (c in 0 until 3) add((br * 2 + r) * 6 + bc * 3 + c) })
+        fun unitsFor(size: Int): List<List<Int>> {
+            val br = if (size == 6) 2 else 3
+            val bc = 3
+            return buildList {
+                for (r in 0 until size) add((0 until size).map { r * size + it })
+                for (c in 0 until size) add((0 until size).map { it * size + c })
+                for (b0 in 0 until size / br) for (b1 in 0 until size / bc) {
+                    add(buildList { for (r in 0 until br) for (c in 0 until bc) add((b0 * br + r) * size + b1 * bc + c) })
+                }
             }
         }
 
-        fun generate(seed: Long): SudokuPuzzle {
+        /** [size] 6 ya da 9. [minGivens]'e inene ya da çözüm tek kalmayana kadar ipucu çıkarılır. */
+        fun generate(seed: Long, size: Int = 6, minGivens: Int = if (size == 6) 12 else 28): SudokuPuzzle {
             val rnd = Random(seed)
-            val full = solve(IntArray(36), rnd, 1).first()
+            val full = solve(size, IntArray(size * size), rnd, 1).first()
             val givens = full.copyOf()
-            val order = (0 until 36).toMutableList().apply { shuffleWith(rnd) }
+            val order = (0 until size * size).toMutableList().apply { shuffleWith(rnd) }
             for (cell in order) {
-                if (givens.count { it != 0 } <= 12) break
+                if (givens.count { it != 0 } <= minGivens) break
                 val keep = givens[cell]
                 givens[cell] = 0
-                if (solve(givens.copyOf(), null, 2).size != 1) givens[cell] = keep
+                if (solve(size, givens.copyOf(), null, 2).size != 1) givens[cell] = keep
             }
-            return SudokuPuzzle(givens, full)
+            return SudokuPuzzle(size, givens, full)
         }
 
-        fun solve(start: IntArray, rnd: Random?, limit: Int): List<IntArray> {
+        /** Bit maskeli, en az adaylı hücreyi önce deneyen çözücü; en fazla [limit] çözüm döner. */
+        fun solve(size: Int, start: IntArray, rnd: Random?, limit: Int): List<IntArray> {
+            val br = if (size == 6) 2 else 3
+            val bc = 3
             val g = start
+            val all = (1 shl (size + 1)) - 2
+            val rowM = IntArray(size); val colM = IntArray(size); val boxM = IntArray(size)
+            fun boxOf(i: Int) = (i / size) / br * (size / bc) + (i % size) / bc
+            for (i in g.indices) {
+                val v = g[i]
+                if (v == 0) continue
+                val bit = 1 shl v
+                val r = i / size; val c = i % size; val b = boxOf(i)
+                if (rowM[r] and bit != 0 || colM[c] and bit != 0 || boxM[b] and bit != 0) return emptyList()
+                rowM[r] = rowM[r] or bit; colM[c] = colM[c] or bit; boxM[b] = boxM[b] or bit
+            }
             val out = mutableListOf<IntArray>()
-            fun ok(cell: Int, v: Int): Boolean {
-                val r = cell / 6; val c = cell % 6
-                for (k in 0 until 6) {
-                    if (k != c && g[r * 6 + k] == v) return false
-                    if (k != r && g[k * 6 + c] == v) return false
-                }
-                val br = r / 2 * 2; val bc = c / 3 * 3
-                for (rr in br until br + 2) for (cc in bc until bc + 3) {
-                    val i = rr * 6 + cc
-                    if (i != cell && g[i] == v) return false
-                }
-                return true
-            }
-            fun rec(i: Int) {
+            fun rec() {
                 if (out.size >= limit) return
-                if (i == 36) { out += g.copyOf(); return }
-                if (g[i] != 0) { rec(i + 1); return }
-                val vals = (1..6).toMutableList()
+                var best = -1; var bestMask = 0; var bestCount = 99
+                for (i in g.indices) {
+                    if (g[i] != 0) continue
+                    val mask = all and (rowM[i / size] or colM[i % size] or boxM[boxOf(i)]).inv()
+                    val cnt = Integer.bitCount(mask)
+                    if (cnt < bestCount) { best = i; bestMask = mask; bestCount = cnt; if (cnt <= 1) break }
+                }
+                if (best == -1) { out += g.copyOf(); return }
+                if (bestCount == 0) return
+                val vals = (1..size).filter { bestMask and (1 shl it) != 0 }.toMutableList()
                 if (rnd != null) vals.shuffleWith(rnd)
+                val r = best / size; val c = best % size; val b = boxOf(best)
                 for (v in vals) {
-                    if (ok(i, v)) {
-                        g[i] = v
-                        rec(i + 1)
-                        g[i] = 0
-                    }
+                    val bit = 1 shl v
+                    g[best] = v
+                    rowM[r] = rowM[r] or bit; colM[c] = colM[c] or bit; boxM[b] = boxM[b] or bit
+                    rec()
+                    rowM[r] = rowM[r] and bit.inv(); colM[c] = colM[c] and bit.inv(); boxM[b] = boxM[b] and bit.inv()
+                    g[best] = 0
+                    if (out.size >= limit) return
                 }
             }
-            rec(0)
+            rec()
             return out
         }
     }

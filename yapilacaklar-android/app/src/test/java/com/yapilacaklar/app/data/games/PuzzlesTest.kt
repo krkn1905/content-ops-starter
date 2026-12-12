@@ -62,10 +62,36 @@ class PuzzlesTest {
     fun sudokuUnique() {
         seeds.forEach { s ->
             val p = SudokuPuzzle.generate(s)
-            assertEquals(1, SudokuPuzzle.solve(p.givens.copyOf(), null, 2).size)
+            assertEquals(1, SudokuPuzzle.solve(6, p.givens.copyOf(), null, 2).size)
             assertTrue(p.isSolved(p.solution))
         }
         println("Sudoku verilen ort. " + seeds.map { SudokuPuzzle.generate(it).givens.count { v -> v != 0 } }.average())
+    }
+
+    @Test
+    fun sudoku9Unique() {
+        val t = System.currentTimeMillis()
+        seeds.take(20).forEach { s ->
+            val p = SudokuPuzzle.generate(s, 9)
+            assertEquals(81, p.givens.size)
+            assertEquals(1, SudokuPuzzle.solve(9, p.givens.copyOf(), null, 2).size)
+            assertTrue(p.isSolved(p.solution))
+            assertEquals(27, p.units.size)
+        }
+        println("Sudoku 9x9: ${(System.currentTimeMillis() - t) / 20} ms/bulmaca, verilen ort. " +
+            seeds.take(20).map { SudokuPuzzle.generate(it, 9).givens.count { v -> v != 0 } }.average())
+    }
+
+    @Test
+    fun sudokuDigitComplete() {
+        val p = SudokuPuzzle.generate(3)
+        val g = p.solution.copyOf()
+        assertTrue(p.isComplete(g, 4))
+        g[g.indexOfFirst { it == 4 }] = 0
+        assertFalse(p.isComplete(g, 4))
+        // Kutu numarası: 6×6'da ilk satırın 4. hücresi ikinci kutudadır.
+        assertEquals(1, p.box(3))
+        assertEquals(2, p.box(12))
     }
 
     @Test

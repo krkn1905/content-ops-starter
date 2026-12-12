@@ -1,6 +1,6 @@
 # Ajanda+ – Bekleyen planlar
 
-Sonraki güncellemede birlikte ele alınacak istekler. Son güncelleme: 12 Aralık 2026 (uygulama sürümü 8.0).
+Sonraki güncellemede birlikte ele alınacak istekler. Son güncelleme: 12 Aralık 2026 (uygulama sürümü 8.1).
 
 ## Sürüm 7.0'da yapılanlar
 
@@ -27,7 +27,9 @@ Sonraya kalanlar:
 - [x] Taçlar (her satır/sütun/renkte bir taç), İz (sayıları sırayla birleştiren tek çizgi),
   Güneş–Ay (eşit güneş/ay, üçü yan yana olmaz, =/× ipuçları), Mini Sudoku (6×6).
 - [x] Günün bulmacası (iki eşte aynı), süre ve ipucu karşılaştırması, seri sayacı, serbest oyun.
-- Giriş: Bugün ekranındaki "Günün bulmacaları" kartı ve Ayarlar → Bulmacalar.
+- Giriş: alttaki "Oyunlar" sekmesi ve Bugün ekranındaki "Günün bulmacaları" kartı.
+- [x] 8.1: 9×9 klasik Sudoku; Sudoku'da bütün kutulara yerleşen rakamın tuşu pasif;
+  Taçlar'da sürükleyerek × koyma; Oyunlar ayrı sekme (Kategoriler Ayarlar'da).
 - Sonraya: zorluk seçimi (Taçlar 8×8, Sudoku daha az ipucu), haftalık skor tablosu.
 
 ## Kıymetli maden portföyü – v6'da yapıldı

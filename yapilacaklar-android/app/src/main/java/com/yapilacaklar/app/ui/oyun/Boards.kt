@@ -95,11 +95,35 @@ fun CrownsBoard(p: CrownsPuzzle, hintTick: Int, resetTick: Int, solved: Boolean,
     Canvas(
         Modifier.fillMaxWidth().aspectRatio(1f).pointerInput(p, solved) {
             if (solved) return@pointerInput
+            // Dokunma: boş → × → taç → boş. Sürükleme: geçilen boş karelere × konur.
             awaitEachGesture {
                 val down = awaitFirstDown()
-                val cell = cellAt(down.position, size.width, n)
-                if (cell >= 0) {
-                    marks[cell] = (marks[cell] + 1) % 3
+                val first = cellAt(down.position, size.width, n)
+                var last = first
+                var dragged = false
+                fun cross(cell: Int) { if (cell >= 0 && marks[cell] == 0) marks[cell] = 1 }
+                while (true) {
+                    val ev = awaitPointerEvent()
+                    val ch = ev.changes.firstOrNull() ?: break
+                    if (!ch.pressed) break
+                    val cell = cellAt(ch.position, size.width, n)
+                    if (cell >= 0 && cell != last && last >= 0) {
+                        if (!dragged) { dragged = true; cross(first) }
+                        // Parmak hızlı gidip kare atlarsa aradaki kareleri de doldur (aynı satır/sütunda).
+                        val r0 = last / n; val c0 = last % n; val r1 = cell / n; val c1 = cell % n
+                        when {
+                            r0 == r1 -> (minOf(c0, c1)..maxOf(c0, c1)).forEach { cross(r0 * n + it) }
+                            c0 == c1 -> (minOf(r0, r1)..maxOf(r0, r1)).forEach { cross(it * n + c0) }
+                            else -> cross(cell)
+                        }
+                        last = cell
+                    } else if (cell >= 0 && last < 0) {
+                        last = cell
+                    }
+                    ch.consume()
+                }
+                if (!dragged && first >= 0) {
+                    marks[first] = (marks[first] + 1) % 3
                     check()
                 }
             }
@@ -286,11 +310,12 @@ fun SunMoonBoard(p: SunMoonPuzzle, hintTick: Int, resetTick: Int, solved: Boolea
 }
 
 // =====================================================================
-// Mini Sudoku
+// Sudoku (6×6 ya da 9×9)
 // =====================================================================
 
 @Composable
 fun SudokuBoard(p: SudokuPuzzle, hintTick: Int, resetTick: Int, solved: Boolean, onSolved: () -> Unit) {
+    val n = p.size
     val grid = remember(p) { mutableStateListOf(*p.givens.toTypedArray()) }
     var selected by remember(p) { mutableIntStateOf(-1) }
     val tm = rememberTextMeasurer()
@@ -308,27 +333,31 @@ fun SudokuBoard(p: SudokuPuzzle, hintTick: Int, resetTick: Int, solved: Boolean,
         check()
     }
 
-    val conflicts = p.conflicts(grid.toIntArray())
+    val current = grid.toIntArray()
+    val conflicts = p.conflicts(current)
+    val selectedValue = if (selected >= 0) grid[selected] else 0
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Canvas(
             Modifier.fillMaxWidth().aspectRatio(1f).pointerInput(p, solved) {
                 if (solved) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    val cell = cellAt(down.position, size.width, 6)
+                    val cell = cellAt(down.position, size.width, n)
                     if (cell >= 0) selected = cell
                 }
             }
         ) {
-            val cs = size.width / 6
+            val cs = size.width / n
             val sel = selected
-            for (i in 0 until 36) {
-                val r = i / 6; val c = i % 6
+            for (i in 0 until n * n) {
+                val r = i / n; val c = i % n
                 val tl = Offset(c * cs, r * cs)
-                val related = sel >= 0 && (sel / 6 == r || sel % 6 == c || (sel / 12 == r / 2 && sel % 6 / 3 == c / 3))
+                val related = sel >= 0 && (sel / n == r || sel % n == c || p.box(sel) == p.box(i))
+                val sameValue = selectedValue != 0 && grid[i] == selectedValue
                 val bg = when {
                     i == sel -> accent.copy(alpha = 0.3f)
-                    related -> accent.copy(alpha = 0.08f)
+                    sameValue -> accent.copy(alpha = 0.18f)
+                    related -> accent.copy(alpha = 0.07f)
                     else -> Color.White
                 }
                 drawRect(bg, tl, Size(cs, cs))
@@ -341,17 +370,19 @@ fun SudokuBoard(p: SudokuPuzzle, hintTick: Int, resetTick: Int, solved: Boolean,
                     }
                     centerText(
                         tm, grid[i].toString(), Offset(tl.x + cs / 2, tl.y + cs / 2),
-                        TextStyle(color = color, fontSize = (cs * 0.48f).toSp(), fontWeight = if (p.givens[i] != 0) FontWeight.Bold else FontWeight.Normal),
+                        TextStyle(color = color, fontSize = (cs * 0.5f).toSp(), fontWeight = if (p.givens[i] != 0) FontWeight.Bold else FontWeight.Normal),
                     )
                 }
             }
             val thick = 2.5.dp.toPx()
-            for (k in 1 until 3) drawLine(Ink, Offset(0f, k * 2 * cs), Offset(size.width, k * 2 * cs), thick)
-            drawLine(Ink, Offset(3 * cs, 0f), Offset(3 * cs, size.height), thick)
+            for (k in 1 until n / p.boxRows) drawLine(Ink, Offset(0f, k * p.boxRows * cs), Offset(size.width, k * p.boxRows * cs), thick)
+            for (k in 1 until n / p.boxCols) drawLine(Ink, Offset(k * p.boxCols * cs, 0f), Offset(k * p.boxCols * cs, size.height), thick)
             drawRect(Ink, style = Stroke(thick))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            (1..6).forEach { v ->
+        Row(horizontalArrangement = Arrangement.spacedBy(if (n == 9) 3.dp else 6.dp), modifier = Modifier.fillMaxWidth()) {
+            (1..n).forEach { v ->
+                // Bütün kutulara yerleşmiş rakamın tuşu pasif.
+                val complete = p.isComplete(current, v)
                 FilledTonalButton(
                     onClick = {
                         if (selected >= 0 && p.givens[selected] == 0 && !solved) {
@@ -359,9 +390,10 @@ fun SudokuBoard(p: SudokuPuzzle, hintTick: Int, resetTick: Int, solved: Boolean,
                             check()
                         }
                     },
+                    enabled = !complete && !solved,
                     modifier = Modifier.weight(1f).height(52.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-                ) { Text(v.toString(), fontSize = 20.sp) }
+                ) { Text(v.toString(), fontSize = if (n == 9) 18.sp else 20.sp) }
             }
         }
         OutlinedButton(
