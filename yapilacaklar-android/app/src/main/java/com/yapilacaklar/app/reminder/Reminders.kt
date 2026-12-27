@@ -23,6 +23,7 @@ object ReminderScheduler {
     const val CHANNEL_ID = "hatirlatmalar"
     const val CHANNEL_NEW = "yeni_isler"
     const val CHANNEL_PRICE = "fiyat_alarmi"
+    const val CHANNEL_GAME = "oyun_sirasi"
     const val EXTRA_KIND = "kind"
     private const val EXTRA_TITLE = "title"
     private const val EXTRA_NOTE = "note"
@@ -41,6 +42,10 @@ object ReminderScheduler {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_PRICE, "Fiyat alarmları", NotificationManager.IMPORTANCE_HIGH)
                 .apply { description = "Altın/gümüş fiyatı belirlediğiniz seviyeye gelince haber verir" }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_GAME, "Oyun sırası", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Dört Taş'ta sıra size gelince ya da oyun bitince haber verir" }
         )
     }
 

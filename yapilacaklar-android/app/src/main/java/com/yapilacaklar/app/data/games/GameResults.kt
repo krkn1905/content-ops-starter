@@ -12,7 +12,13 @@ data class GameResult(
     val seconds: Int,
     val hints: Int,
     val finishedAt: Long,
+    /** Kelime oyununda deneme sayısı. */
+    val moves: Int = 0,
+    /** Kelime oyununda 6 denemede bulunamadıysa true (seriye sayılmaz). */
+    val failed: Boolean = false,
 ) {
+    /** Sıralama puanı: küçük olan önde. */
+    val rank: Int get() = if (kind == GameKind.WORD) (if (failed) 100_000 else moves * 10_000) + seconds else seconds + hints * 30
     val id: String get() = resultId(day, kind, memberId)
 }
 
@@ -47,6 +53,8 @@ object GameMapping {
             seconds = (doc.getLong("seconds") ?: 0L).toInt(),
             hints = (doc.getLong("hints") ?: 0L).toInt(),
             finishedAt = doc.getLong("finishedAt") ?: 0L,
+            moves = (doc.getLong("moves") ?: 0L).toInt(),
+            failed = doc.getBoolean("failed") ?: false,
         )
     }
 
@@ -57,5 +65,7 @@ object GameMapping {
         "seconds" to r.seconds,
         "hints" to r.hints,
         "finishedAt" to r.finishedAt,
+        "moves" to r.moves,
+        "failed" to r.failed,
     )
 }

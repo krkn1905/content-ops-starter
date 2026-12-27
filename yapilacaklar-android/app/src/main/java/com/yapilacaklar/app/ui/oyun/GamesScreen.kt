@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yapilacaklar.app.data.games.CrownsPuzzle
 import com.yapilacaklar.app.data.games.GameKind
+import com.yapilacaklar.app.data.games.GameResult
 import com.yapilacaklar.app.data.games.SudokuPuzzle
 import com.yapilacaklar.app.data.games.SunMoonPuzzle
 import com.yapilacaklar.app.data.games.TrailPuzzle
@@ -61,6 +62,19 @@ import com.yapilacaklar.app.ui.AppViewModel
 import kotlinx.coroutines.delay
 
 private val GameColor = Color(0xFF00796B)
+private const val C4_KEY = "dorttas"
+
+private fun resultLabel(r: GameResult): String = when {
+    r.kind != GameKind.WORD -> "✓ ${formatSeconds(r.seconds)}"
+    r.failed -> "✗"
+    else -> "✓ ${r.moves}/6"
+}
+
+private fun resultDetail(r: GameResult): String = when {
+    r.kind != GameKind.WORD -> formatSeconds(r.seconds) + if (r.hints > 0) " (${r.hints} ipucu)" else ""
+    r.failed -> "bulamadı"
+    else -> "${r.moves}/6 deneme · ${formatSeconds(r.seconds)}"
+}
 
 private val rules = mapOf(
     GameKind.CROWNS to "Her satıra, her sütuna ve her renkli bölgeye tam bir taç koyun. Taçlar birbirine çapraz da dahil değemez.\n" +
@@ -72,6 +86,7 @@ private val rules = mapOf(
         "= işaretli kareler aynı, × işaretliler farklı olmalı. Dokundukça güneş → ay → boş.",
     GameKind.SUDOKU to "Her satıra, sütuna ve kalın çizgili 2×3 kutuya 1'den 6'ya kadar rakamları birer kez yazın.\n" +
         "Bir kareye dokunup alttaki rakamlardan seçin. Bütün kutulara yerleşen rakamın tuşu sönük görünür.",
+    GameKind.WORD to "",
     GameKind.SUDOKU9 to "Her satıra, sütuna ve kalın çizgili 3×3 kutuya 1'den 9'a kadar rakamları birer kez yazın.\n" +
         "Bir kareye dokunup alttaki rakamlardan seçin. Bütün kutulara yerleşen rakamın tuşu sönük görünür.",
 )
@@ -84,7 +99,24 @@ fun GamesScreen(appVm: AppViewModel, modifier: Modifier) {
     var playing by rememberSaveable { mutableStateOf<String?>(null) }
     var freeSeed by rememberSaveable { mutableLongStateOf(0L) }
 
+    if (playing == C4_KEY) {
+        ConnectFourHome(vm, appVm, modifier, onBack = { playing = null })
+        return
+    }
     val kind = GameKind.of(playing)
+    if (kind == GameKind.WORD) {
+        BackHandler { playing = null }
+        WordPlay(
+            vm = vm,
+            appVm = appVm,
+            daily = freeSeed == 0L,
+            seed = freeSeed,
+            modifier = modifier,
+            onBack = { playing = null },
+            onNewFree = { freeSeed = System.nanoTime() },
+        )
+        return
+    }
     if (kind != null) {
         val daily = freeSeed == 0L
         BackHandler { playing = null }
@@ -105,7 +137,7 @@ fun GamesScreen(appVm: AppViewModel, modifier: Modifier) {
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text("Bulmacalar") },
+                title = { Text("Oyunlar") },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = GameColor,
                     titleContentColor = Color.White,
@@ -142,7 +174,7 @@ fun GamesScreen(appVm: AppViewModel, modifier: Modifier) {
                                 Text(k.tagline, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(
-                                if (mine != null) "✓ ${formatSeconds(mine.seconds)}" else "Oyna",
+                                if (mine != null) resultLabel(mine) else "Oyna",
                                 color = if (mine != null) GameColor else MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -153,13 +185,38 @@ fun GamesScreen(appVm: AppViewModel, modifier: Modifier) {
                                 Text(
                                     (if (i == 0 && todays.size > 1) "🏆 " else "") +
                                         "${if (r.memberId == appVm.memberId) "Siz" else appVm.memberName(r.memberId)}: " +
-                                        formatSeconds(r.seconds) + if (r.hints > 0) " (${r.hints} ipucu)" else "",
+                                        resultDetail(r),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }
                         }
-                        TextButton(onClick = { freeSeed = System.nanoTime(); playing = k.key }) { Text("Serbest oyna (yeni bulmaca)") }
+                        TextButton(onClick = { freeSeed = System.nanoTime(); playing = k.key }) {
+                            Text(if (k == GameKind.WORD) "Serbest oyna (yeni kelime)" else "Serbest oyna (yeni bulmaca)")
+                        }
                     }
+                }
+            }
+            Text("Karşılıklı oyunlar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 6.dp))
+            val turns = vm.c4MyTurnCount()
+            Card(
+                Modifier.fillMaxWidth().clickable { playing = C4_KEY },
+                colors = CardDefaults.cardColors(containerColor = if (turns > 0) Color(0xFFFFF3E0) else MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Dört Taş", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Dört taşı yan yana diz · eşinle ya da bilgisayara karşı",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        if (turns > 0) "Sıra sizde ($turns)" else "Oyna",
+                        color = if (turns > 0) Color(0xFFE65100) else MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             }
         }
@@ -186,6 +243,7 @@ private fun GamePlay(
             GameKind.SUNMOON -> SunMoonPuzzle.generate(seed)
             GameKind.SUDOKU -> SudokuPuzzle.generate(seed)
             GameKind.SUDOKU9 -> SudokuPuzzle.generate(seed, 9)
+            GameKind.WORD -> Unit // Kelime oyunu kendi ekranında (WordPlay) oynanır.
         }
     }
     var seconds by remember(seed) { mutableIntStateOf(0) }
@@ -319,6 +377,10 @@ fun DailyGamesSummary(appVm: AppViewModel, onOpen: () -> Unit) {
                     },
                     style = MaterialTheme.typography.bodySmall,
                 )
+                val turns = vm.c4MyTurnCount()
+                if (turns > 0) {
+                    Text("🔴 Dört Taş: sıra sizde ($turns)", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = Color(0xFFE65100))
+                }
             }
             Spacer(Modifier.width(8.dp))
             Text(

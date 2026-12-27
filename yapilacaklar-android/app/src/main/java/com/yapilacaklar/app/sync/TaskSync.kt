@@ -83,6 +83,11 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 // Yedek bir sonraki çalışmada tekrar denenir.
             }
             try {
+                GameNotify.check(applicationContext, store, prefs.memberId, members)
+            } catch (e: Exception) {
+                // Oyun bildirimleri okunamadı (ör. kurallar güncellenmedi).
+            }
+            try {
                 MetalPrices.checkAlarms(applicationContext, store)
             } catch (e: Exception) {
                 // Fiyat alarmları okunamadı (ör. kurallar güncellenmedi); diğer işleri etkilemesin.

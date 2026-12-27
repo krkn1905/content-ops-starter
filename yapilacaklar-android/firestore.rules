@@ -18,7 +18,7 @@ service cloud.firestore {
                             // Yemek planı, fotoğraflar, ortak ayarlar
                             'recipes', 'mealPlan', 'photos', 'settings',
                             // Bulmacalar
-                            'gameResults'];
+                            'gameResults', 'connect4'];
       }
     }
   }

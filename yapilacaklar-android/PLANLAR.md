@@ -1,6 +1,6 @@
 # Ajanda+ – Bekleyen planlar
 
-Sonraki güncellemede birlikte ele alınacak istekler. Son güncelleme: 12 Aralık 2026 (uygulama sürümü 8.1).
+Sonraki güncellemede birlikte ele alınacak istekler. Son güncelleme: 27 Aralık 2026 (uygulama sürümü 8.3).
 
 ## Sürüm 7.0'da yapılanlar
 
@@ -30,7 +30,12 @@ Sonraya kalanlar:
 - Giriş: alttaki "Oyunlar" sekmesi ve Bugün ekranındaki "Günün bulmacaları" kartı.
 - [x] 8.1: 9×9 klasik Sudoku; Sudoku'da bütün kutulara yerleşen rakamın tuşu pasif;
   Taçlar'da sürükleyerek × koyma; Oyunlar ayrı sekme (Kategoriler Ayarlar'da).
-- Sonraya: zorluk seçimi (Taçlar 8×8, Sudoku daha az ipucu), haftalık skor tablosu.
+- [x] 8.2: ekran dönünce oyun ilerlemesi korunuyor.
+- [x] 8.3: Kelime (günün 5 harfli kelimesi, 6 deneme, Türkçe klavye, paylaş) ve
+  Dört Taş (bilgisayara karşı Kolay/Orta/Zor; eşle Firebase üzerinden sırayla,
+  sıra gelince bildirim). Firebase kurallarına 'connect4' eklendi.
+- Sonraya: zorluk seçimi (Taçlar 8×8, Sudoku daha az ipucu), haftalık skor tablosu,
+  bulmacalarda sekme değişince ilerlemenin korunması.
 
 ## Kıymetli maden portföyü – v6'da yapıldı
 

@@ -13,7 +13,8 @@ enum class GameKind(val key: String, val title: String, val tagline: String) {
     TRAIL("iz", "İz", "Sayıları sırayla birleştir, tüm kareleri doldur"),
     SUNMOON("gunesay", "Güneş–Ay", "Eşit güneş ve ay, üç tane yan yana olmaz"),
     SUDOKU("sudoku", "Mini Sudoku", "6×6, her satır, sütun ve kutuda 1–6"),
-    SUDOKU9("sudoku9", "Sudoku", "Klasik 9×9, her satır, sütun ve kutuda 1–9");
+    SUDOKU9("sudoku9", "Sudoku", "Klasik 9×9, her satır, sütun ve kutuda 1–9"),
+    WORD("kelime", "Kelime", "Günün 5 harfli kelimesini 6 denemede bul");
 
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key }

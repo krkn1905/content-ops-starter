@@ -49,8 +49,10 @@ class FamilyStore(val code: String) {
     val photos = family.collection("photos")
     val settings = family.collection("settings")
     val gameResults = family.collection("gameResults")
+    val connect4 = family.collection("connect4")
 
     fun batch() = db.batch()
+    fun <T> transaction(f: com.google.firebase.firestore.Transaction.Function<T>) = db.runTransaction(f)
 
     companion object {
         private const val ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
