@@ -3,6 +3,7 @@
 package com.yapilacaklar.app.ui.insaat
 
 import android.app.DatePickerDialog
+import com.yapilacaklar.app.ui.theme.appBarColors
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -145,22 +146,19 @@ private fun BuildHome(
                     )
                 }
             },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = BuildBrown,
-                titleContentColor = Color.White,
-            ),
+            colors = appBarColors(BuildBrown),
         )
         val unpaidCount = vm.installments.count { !it.paid } +
             vm.purchases.count { vm.statusOf(it).unplanned > 0.005 }
         TabRow(selectedTabIndex = section) {
-            Tab(selected = section == 0, onClick = { onSection(0) }, text = { Text("Kalemler") })
-            Tab(selected = section == 1, onClick = { onSection(1) }, text = { Text("Alımlar") })
-            Tab(
+            Tab(unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, selected = section == 0, onClick = { onSection(0) }, text = { Text("Kalemler") })
+            Tab(unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, selected = section == 1, onClick = { onSection(1) }, text = { Text("Alımlar") })
+            Tab(unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, 
                 selected = section == 2,
                 onClick = { onSection(2) },
                 text = { Text(if (unpaidCount > 0) "Borçlar ($unpaidCount)" else "Borçlar", maxLines = 1) },
             )
-            Tab(selected = section == 3, onClick = { onSection(3) }, text = { Text("Özet") })
+            Tab(unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, selected = section == 3, onClick = { onSection(3) }, text = { Text("Özet") })
         }
         vm.error?.let {
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(12.dp))
@@ -379,12 +377,7 @@ private fun ItemDetail(
                         Icon(Icons.Filled.Delete, contentDescription = "Kalemi sil")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = BuildBrown,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                    actionIconContentColor = Color.White,
-                ),
+                colors = appBarColors(BuildBrown),
             )
         },
         floatingActionButton = {

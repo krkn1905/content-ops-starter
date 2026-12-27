@@ -3,6 +3,7 @@
 package com.yapilacaklar.app.ui
 
 import android.Manifest
+import com.yapilacaklar.app.ui.theme.appBarColors
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -72,10 +73,7 @@ fun SettingsScreen(vm: AppViewModel, modifier: Modifier = Modifier, onOpenCatego
         topBar = {
             TopAppBar(
                 title = { Text("Ayarlar") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
+                colors = appBarColors(),
             )
         },
     ) { padding ->

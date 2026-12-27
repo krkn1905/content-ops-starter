@@ -3,6 +3,7 @@
 package com.yapilacaklar.app.ui.oyun
 
 import android.content.Context
+import com.yapilacaklar.app.ui.theme.appBarColors
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,7 +65,7 @@ import kotlinx.coroutines.withContext
 private val Green = Color(0xFF43A047)
 private val Yellow = Color(0xFFF9A825)
 private val Gray = Color(0xFF8D8D8D)
-private val WordColor = Color(0xFF00796B)
+private val WordColor = Color(0xFF0F766E)
 
 /** Geçerli kelimeler (uygulama içindeki listeden bir kez okunur). */
 object WordDict {
@@ -162,11 +163,7 @@ fun WordPlay(
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri") }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = WordColor,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                ),
+                colors = appBarColors(WordColor),
             )
         },
     ) { padding ->

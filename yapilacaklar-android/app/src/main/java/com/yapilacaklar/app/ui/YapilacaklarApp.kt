@@ -39,6 +39,12 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.sp
 import com.yapilacaklar.app.R
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.NavigationBarItemDefaults
+import com.yapilacaklar.app.ui.theme.AjandaTheme
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.compose.BackHandler
 import com.yapilacaklar.app.AppLaunch
@@ -46,22 +52,13 @@ import com.yapilacaklar.app.ui.altin.GoldScreen
 import com.yapilacaklar.app.ui.oyun.GamesScreen
 import com.yapilacaklar.app.ui.insaat.BuildScreen
 
-private val AppColors = lightColorScheme(
-    primary = Color(0xFF3949AB),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFDDE1FF),
-    onPrimaryContainer = Color(0xFF001257),
-    secondary = Color(0xFF00897B),
-    secondaryContainer = Color(0xFFB2DFDB),
-    error = Color(0xFFD32F2F),
-)
 
 @Composable
 fun YapilacaklarApp(vm: AppViewModel = viewModel()) {
-    MaterialTheme(colorScheme = AppColors) {
+    AjandaTheme {
         if (vm.familyCode == null) {
             SetupScreen(vm)
-            return@MaterialTheme
+            return@AjandaTheme
         }
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.resync() }
         var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -78,14 +75,32 @@ fun YapilacaklarApp(vm: AppViewModel = viewModel()) {
         )
         Scaffold(
             bottomBar = {
-                NavigationBar {
-                    tabs.forEachIndexed { i, (label, icon) ->
-                        NavigationBarItem(
-                            selected = tab == i,
-                            onClick = { tab = i },
-                            icon = { Icon(icon, contentDescription = null) },
-                            label = { Text(label, maxLines = 1, softWrap = false, fontSize = 11.sp) },
-                        )
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                        tabs.forEachIndexed { i, (label, icon) ->
+                            NavigationBarItem(
+                                selected = tab == i,
+                                onClick = { tab = i },
+                                icon = { Icon(icon, contentDescription = null) },
+                                label = {
+                                    Text(
+                                        label,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Medium,
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                            )
+                        }
                     }
                 }
             },

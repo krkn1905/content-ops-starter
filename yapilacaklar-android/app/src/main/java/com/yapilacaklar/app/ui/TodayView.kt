@@ -1,6 +1,14 @@
 package com.yapilacaklar.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import com.yapilacaklar.app.ui.theme.AppPalette
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -53,27 +61,15 @@ fun TodayView(vm: AppViewModel, onlyMine: Boolean, onEdit: (Task) -> Unit, onDel
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text(longDay.format(Date(now)), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    val open = todays.count { !it.done }
-                    Text(
-                        buildString {
-                            append(if (open == 0) "Bugün için bekleyen iş yok" else "Bugün $open iş var")
-                            if (overdue.isNotEmpty()) append(" · ${overdue.size} geciken")
-                            if (tomorrows.isNotEmpty()) append(" · yarın ${tomorrows.size}")
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    if (meals.isNotEmpty()) {
-                        Text(
-                            "Yemek: " + meals.joinToString(" · ") { (slot, t) -> "${slot.label.lowercase()} $t" },
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                    if (toBuy > 0) Text("Alışveriş listesinde $toBuy ürün var", style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+            TodayHero(
+                name = vm.memberName(vm.memberId),
+                now = now,
+                open = todays.count { !it.done },
+                overdue = overdue.size,
+                tomorrow = tomorrows.size,
+                toBuy = toBuy,
+                meals = meals.joinToString(" · ") { (slot, t) -> "${slot.label.lowercase()} $t" },
+            )
         }
 
         item { DailyGamesSummary(vm, onOpenGames) }
@@ -141,10 +137,10 @@ private fun TaskRow(vm: AppViewModel, task: Task, onEdit: (Task) -> Unit, onDele
 private fun Section(text: String, color: Color? = null) {
     Text(
         text,
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
-        color = color ?: MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+        color = color ?: MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(start = 4.dp, top = 10.dp),
     )
 }
 
@@ -156,4 +152,62 @@ private fun Hint(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 4.dp),
     )
+}
+
+/** Bugün ekranının renkli üst kartı: selam, tarih ve günün sayıları. */
+@Composable
+internal fun TodayHero(name: String, now: Long, open: Int, overdue: Int, tomorrow: Int, toBuy: Int, meals: String) {
+    val hour = java.util.Calendar.getInstance().apply { timeInMillis = now }.get(java.util.Calendar.HOUR_OF_DAY)
+    val hello = when (hour) {
+        in 5..11 -> "Günaydın"
+        in 12..17 -> "İyi günler"
+        in 18..22 -> "İyi akşamlar"
+        else -> "İyi geceler"
+    }
+    Box(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(AppPalette.HeroGradient)
+            .padding(20.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(longDay.format(Date(now)), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelLarge)
+            Text(
+                if (name.isNotBlank()) "$hello, $name" else hello,
+                color = Color.White,
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Text(
+                when {
+                    open == 0 && overdue == 0 -> "Bugün için bekleyen iş yok, keyfini çıkarın."
+                    open == 0 -> "Bugünlük iş yok ama geciken işler var."
+                    else -> "Bugün $open iş sizi bekliyor."
+                },
+                color = Color.White.copy(alpha = 0.9f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HeroStat("Bugün", open, Modifier.weight(1f))
+                HeroStat("Geciken", overdue, Modifier.weight(1f))
+                HeroStat("Yarın", tomorrow, Modifier.weight(1f))
+                HeroStat("Alınacak", toBuy, Modifier.weight(1f))
+            }
+            if (meals.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text("🍽  $meals", color = Color.White, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroStat(label: String, value: Int, modifier: Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.18f)).padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(value.toString(), color = Color.White, style = MaterialTheme.typography.titleLarge)
+        Text(label, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
+    }
 }

@@ -1,8 +1,14 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 
 package com.yapilacaklar.app.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.font.FontWeight
+import com.yapilacaklar.app.ui.theme.appBarColors
+import com.yapilacaklar.app.data.ShoppingItem
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,6 +75,7 @@ fun ShoppingScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
     var quantity by rememberSaveable { mutableStateOf("") }
     var menuOpen by remember { mutableStateOf(false) }
     var confirmClearAll by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<ShoppingItem?>(null) }
     val nameFocus = remember { FocusRequester() }
 
     val remaining = vm.shopping.count { !it.bought }
@@ -104,11 +111,7 @@ fun ShoppingScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
+                colors = appBarColors(MaterialTheme.colorScheme.secondary),
                 actions = {
                   if (section == 0) {
                     IconButton(
@@ -134,9 +137,9 @@ fun ShoppingScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
                 },
             )
             TabRow(selectedTabIndex = section) {
-                Tab(selected = section == 0, onClick = { section = 0 }, text = { Text("Liste") })
-                Tab(selected = section == 1, onClick = { section = 1 }, text = { Text("Yemek planı") })
-                Tab(selected = section == 2, onClick = { section = 2 }, text = { Text("Tarifler") })
+                Tab(unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, selected = section == 0, onClick = { section = 0 }, text = { Text("Liste") })
+                Tab(unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, selected = section == 1, onClick = { section = 1 }, text = { Text("Yemek planı") })
+                Tab(unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, selected = section == 2, onClick = { section = 2 }, text = { Text("Tarifler") })
             }
           }
         },
@@ -202,38 +205,24 @@ fun ShoppingScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items(vm.shopping, key = { it.id }) { item ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth().clickable { vm.toggleBought(item) },
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (item.bought) MaterialTheme.colorScheme.surfaceVariant
-                                else MaterialTheme.colorScheme.surface,
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                        ) {
-                            Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = item.bought, onCheckedChange = { vm.toggleBought(item) })
-                                Text(
-                                    item.name,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    textDecoration = if (item.bought) TextDecoration.LineThrough else null,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                if (item.quantity.isNotBlank()) {
-                                    Text(
-                                        item.quantity,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                IconButton(onClick = { vm.deleteShoppingItem(item) }) {
-                                    Icon(Icons.Filled.Delete, contentDescription = "Sil")
-                                }
-                            }
-                        }
+                        ShoppingItemRow(
+                            item = item,
+                            onToggle = { vm.toggleBought(item) },
+                            onEdit = { editing = item },
+                            onDelete = { vm.deleteShoppingItem(item) },
+                        )
                     }
                 }
             }
         }
+    }
+
+    editing?.let { item ->
+        EditShoppingItemDialog(
+            item = item,
+            onDismiss = { editing = null },
+            onSave = { n, q -> vm.updateShoppingItem(item, n, q); editing = null },
+        )
     }
 
     if (confirmClearAll) {
@@ -246,5 +235,72 @@ fun ShoppingScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
             },
             dismissButton = { TextButton(onClick = { confirmClearAll = false }) { Text("Vazgeç") } },
         )
+    }
+}
+
+@Composable
+private fun EditShoppingItemDialog(item: ShoppingItem, onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
+    var name by remember(item.id) { mutableStateOf(item.name) }
+    var quantity by remember(item.id) { mutableStateOf(item.quantity) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Ürünü düzenle") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Ürün") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = quantity,
+                    onValueChange = { quantity = it },
+                    label = { Text("Miktar") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (name.isNotBlank()) onSave(name, quantity) }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank(), onClick = { onSave(name, quantity) }) { Text("Kaydet") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
+    )
+}
+
+@Composable
+internal fun ShoppingItemRow(item: ShoppingItem, onToggle: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onToggle, onLongClick = onEdit),
+        colors = CardDefaults.cardColors(
+            containerColor = if (item.bought) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+        ),
+    ) {
+        Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = item.bought, onCheckedChange = { onToggle() })
+            Column(Modifier.weight(1f)) {
+                Text(
+                    item.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    textDecoration = if (item.bought) TextDecoration.LineThrough else null,
+                    color = if (item.bought) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                )
+                if (item.quantity.isNotBlank()) {
+                    Text(item.quantity, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Filled.Edit, contentDescription = "Düzenle", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Filled.Delete, contentDescription = "Sil", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }

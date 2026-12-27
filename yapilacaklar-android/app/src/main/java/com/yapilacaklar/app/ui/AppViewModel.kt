@@ -374,6 +374,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    fun updateShoppingItem(item: ShoppingItem, name: String, quantity: String) {
+        if (name.isBlank()) return
+        store?.shopping?.document(item.id)?.update(mapOf("name" to name.trim(), "quantity" to quantity.trim()))
+    }
+
     fun toggleBought(item: ShoppingItem) {
         store?.shopping?.document(item.id)?.update("bought", !item.bought)
     }

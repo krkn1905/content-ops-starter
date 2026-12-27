@@ -15,8 +15,8 @@ android {
         applicationId = "com.yapilacaklar.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "8.3"
+        versionCode = 13
+        versionName = "9.0"
     }
 
     // İmza anahtarı depoda tutulmaz. Bilgiler şuradan okunur:
@@ -61,6 +61,15 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        // Ekran görüntüsü testleri (Robolectric) uygulama kaynaklarını kullanır.
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            if (project.hasProperty("screenshots")) test.systemProperty("screenshots", "1")
+            else test.exclude("**/DesignScreenshotTest*")
+            test.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+        }
+    }
 }
 
 dependencies {
@@ -84,4 +93,9 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+    // Yalnızca testlerde: tasarımın ekran görüntüsünü bilgisayarda almak için.
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

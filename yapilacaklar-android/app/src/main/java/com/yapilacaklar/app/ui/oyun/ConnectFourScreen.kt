@@ -3,6 +3,7 @@
 package com.yapilacaklar.app.ui.oyun
 
 import android.content.Context
+import com.yapilacaklar.app.ui.theme.appBarColors
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -67,7 +68,7 @@ import com.yapilacaklar.app.ui.AppViewModel
 private val BoardBlue = Color(0xFF1565C0)
 private val Red = Color(0xFFE53935)
 private val Yellow = Color(0xFFFDD835)
-private val C4Color = Color(0xFF283593)
+private val C4Color = Color(0xFF4338CA)
 
 /** Bilgisayara karşı sonuçlar (telefonda tutulur). */
 private class CpuStats(context: Context) {
@@ -249,12 +250,7 @@ private fun C4TopBar(title: String, onBack: () -> Unit, subtitle: String? = null
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri") }
         },
         actions = { actions() },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = C4Color,
-            titleContentColor = Color.White,
-            navigationIconContentColor = Color.White,
-            actionIconContentColor = Color.White,
-        ),
+        colors = appBarColors(C4Color),
     )
 }
 

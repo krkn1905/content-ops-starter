@@ -3,6 +3,7 @@
 package com.yapilacaklar.app.ui.altin
 
 import android.content.Intent
+import com.yapilacaklar.app.ui.theme.appBarColors
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -92,7 +93,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val Gold = Color(0xFFB8860B)
+private val Gold = Color(0xFFB45309)
 private val timeFormat = SimpleDateFormat("d MMM HH:mm", Locale.forLanguageTag("tr-TR"))
 private fun formatTime(millis: Long) = timeFormat.format(Date(millis))
 
@@ -123,7 +124,7 @@ fun GoldScreen(appVm: AppViewModel, modifier: Modifier = Modifier) {
                         if (vm.loadingPrices) {
                             CircularProgressIndicator(
                                 Modifier.size(24.dp).padding(end = 4.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
+                                color = Gold,
                                 strokeWidth = 2.dp,
                             )
                         } else {
@@ -132,15 +133,11 @@ fun GoldScreen(appVm: AppViewModel, modifier: Modifier = Modifier) {
                             }
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Gold,
-                        titleContentColor = Color.White,
-                        actionIconContentColor = Color.White,
-                    ),
+                    colors = appBarColors(Gold),
                 )
                 TabRow(selectedTabIndex = section) {
                     listOf("Portföy", "Fiyatlar", "Hareket", "Alarm").forEachIndexed { i, t ->
-                        Tab(selected = section == i, onClick = { section = i }, text = { Text(t, maxLines = 1) })
+                        Tab(unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, selected = section == i, onClick = { section = i }, text = { Text(t, maxLines = 1) })
                     }
                 }
             }

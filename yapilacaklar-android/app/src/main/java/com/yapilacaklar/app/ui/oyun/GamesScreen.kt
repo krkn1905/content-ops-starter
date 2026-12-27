@@ -3,6 +3,7 @@
 package com.yapilacaklar.app.ui.oyun
 
 import androidx.activity.compose.BackHandler
+import com.yapilacaklar.app.ui.theme.appBarColors
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,7 +62,7 @@ import com.yapilacaklar.app.data.games.formatSeconds
 import com.yapilacaklar.app.ui.AppViewModel
 import kotlinx.coroutines.delay
 
-private val GameColor = Color(0xFF00796B)
+private val GameColor = Color(0xFF0F766E)
 private const val C4_KEY = "dorttas"
 
 private fun resultLabel(r: GameResult): String = when {
@@ -138,11 +139,7 @@ fun GamesScreen(appVm: AppViewModel, modifier: Modifier) {
         topBar = {
             TopAppBar(
                 title = { Text("Oyunlar") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = GameColor,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                ),
+                colors = appBarColors(GameColor),
             )
         },
     ) { padding ->
@@ -286,12 +283,7 @@ private fun GamePlay(
                 actions = {
                     IconButton(onClick = { if (!solved) resetTick++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Baştan başla") }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = GameColor,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                    actionIconContentColor = Color.White,
-                ),
+                colors = appBarColors(GameColor),
             )
         },
     ) { padding ->

@@ -3,6 +3,7 @@
 package com.yapilacaklar.app.ui
 
 import android.Manifest
+import com.yapilacaklar.app.ui.theme.appBarColors
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -139,11 +140,7 @@ fun TasksScreen(vm: AppViewModel, modifier: Modifier = Modifier, onOpenGames: ()
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
+                colors = appBarColors(),
                 actions = {
                     IconButton(onClick = { menuOpen = true }) {
                         Icon(Icons.Filled.MoreVert, contentDescription = "Menü")
@@ -179,8 +176,8 @@ fun TasksScreen(vm: AppViewModel, modifier: Modifier = Modifier, onOpenGames: ()
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             TabRow(selectedTabIndex = view) {
-                Tab(selected = view == 0, onClick = { view = 0 }, text = { Text("Bugün") })
-                Tab(selected = view == 1, onClick = { view = 1 }, text = { Text("Tüm işler") })
+                Tab(unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, selected = view == 0, onClick = { view = 0 }, text = { Text("Bugün") })
+                Tab(unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant, selected = view == 1, onClick = { view = 1 }, text = { Text("Tüm işler") })
             }
             if (view == 0) {
                 TodayView(
@@ -391,7 +388,7 @@ internal fun TaskCard(
                 }
             }
             IconButton(onClick = onDelete) {
-                Icon(Icons.Filled.Delete, contentDescription = "Sil")
+                Icon(Icons.Filled.Delete, contentDescription = "Sil", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

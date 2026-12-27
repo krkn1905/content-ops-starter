@@ -1,6 +1,6 @@
 # Ajanda+ – Bekleyen planlar
 
-Sonraki güncellemede birlikte ele alınacak istekler. Son güncelleme: 27 Aralık 2026 (uygulama sürümü 8.3).
+Sonraki güncellemede birlikte ele alınacak istekler. Son güncelleme: 27 Aralık 2026 (uygulama sürümü 9.0).
 
 ## Sürüm 7.0'da yapılanlar
 
@@ -34,6 +34,10 @@ Sonraya kalanlar:
 - [x] 8.3: Kelime (günün 5 harfli kelimesi, 6 deneme, Türkçe klavye, paylaş) ve
   Dört Taş (bilgisayara karşı Kolay/Orta/Zor; eşle Firebase üzerinden sırayla,
   sıra gelince bildirim). Firebase kurallarına 'connect4' eklendi.
+- [x] 9.0: yeni tasarım (Plus Jakarta Sans yazı tipi, yumuşak gri zemin, beyaz yuvarlak
+  kartlar, sade üst çubuklar, Bugün ekranında renkli karşılama kartı); alışveriş
+  ürünlerinin adı/miktarı düzenlenebiliyor. Ekran görüntüsü testi:
+  ./gradlew testDebugUnitTest --tests '*DesignScreenshotTest*' -Pscreenshots
 - Sonraya: zorluk seçimi (Taçlar 8×8, Sudoku daha az ipucu), haftalık skor tablosu,
   bulmacalarda sekme değişince ilerlemenin korunması.
 

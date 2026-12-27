@@ -3,6 +3,7 @@
 package com.yapilacaklar.app.ui.insaat
 
 import android.app.DatePickerDialog
+import com.yapilacaklar.app.ui.theme.appBarColors
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,7 +82,7 @@ import com.yapilacaklar.app.ui.AppViewModel
 import com.yapilacaklar.app.ui.PhotoStrip
 import java.util.Calendar
 
-internal val BuildBrown = Color(0xFF6D4C41)
+internal val BuildBrown = Color(0xFFC2410C)
 
 /** Tarih seçici açar; seçilen günün başlangıcını (00:00) döndürür. */
 internal fun pickDay(context: android.content.Context, initial: Long?, onPicked: (Long) -> Unit) {
@@ -399,12 +400,7 @@ internal fun PurchaseDetail(
                     IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, contentDescription = "Düzenle") }
                     IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "Sil") }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = BuildBrown,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                    actionIconContentColor = Color.White,
-                ),
+                colors = appBarColors(BuildBrown),
             )
         },
         floatingActionButton = {
